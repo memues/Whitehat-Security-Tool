@@ -7,17 +7,48 @@ installer route. Supported response functions remain part of the product.
 The normal build remains available for direct distribution. Both Store packaging
 scripts compile with `StoreBuild=true` and retain the documented restrictions.
 
-Version 7.4.20 has been **submitted for Microsoft Store certification** through
-Partner Center. It is not certified or published. Capability/account approval
-and the remaining runtime validation are still pending. Neither packaging script
-submits a product, and the local readiness attestation check has not passed.
+Version 7.4.20 is **not certified or published**. A certification rejection under
+policy **10.6.3**, concerning `allowElevation`, was observed on 5 October 2026.
+On 6 October, the unchanged package was resubmitted with an expanded
+justification. Partner Center now shows **In certification**, with Submission
+complete and Pre-processing in progress; Publishing has not started. Capability/account
+approval and the remaining runtime validation are unresolved. Neither packaging
+script submits a product, and the local readiness attestation check has not passed.
+
+## Reconsideration status — 6 October 2026
+
+The publisher shared Microsoft's response requesting justification for elevated
+privileges. The expanded review notes describe why privileges are needed, the
+exact response functions, alternatives, least privilege, safeguards, and the
+actual write scope. They retain the testing and recovery limitations and do not
+claim a filesystem sandbox or guaranteed reversal. The existing 7.4.20 package
+has not been changed for this reconsideration. Microsoft's capability/account
+approval has not been granted; the SignPath inquiry response remains unknown.
+
+Successful resubmission was observed at **2026-10-06T10:55:51Z** in the same
+Submission 1 (`1152921505702025572`). This is a status observation time, not the
+exact submission time. Evidence is saved as
+`outputs/whitehat-store-resubmitted-2026-10-06.jpg` in the task's output directory.
+The saved additional testing information contains 5,986 characters and the
+`allowElevation` justification 478 characters. The GitHub website and issues
+support links were checked and saved in Properties.
+
+The unchanged 7.4.20.0 package has SHA-256
+`352319BE4D8A16CFCEDCE6976AC28F59CD61D932E6A9D01599C24A062F6A04A4`
+and product source commit `8a09174649a34c86705e8c311c67da21b61cea34`.
+Resubmission is not approval or publication. The local `StoreSubmission`
+attestation check remains unchanged and unpassed; pending evidence stays pending.
+
+The rejection was observed on 5 October; that observation does not establish
+the exact time Microsoft made its decision. The 2 October submission record
+below is historical evidence, not the current certification state.
 
 ## Approval status — 2 October 2026
 
 The exact product name **Whitehat Security Tool** is reserved in Partner Center
-as an MSIX app, Store ID `9MTVDV7FSJDS`. Submission 1 is **In certification**,
+as an MSIX app, Store ID `9MTVDV7FSJDS`. Submission 1 was **In certification**,
 with **Submission completed** and **Pre-processing in progress**; the later
-Certification and Publishing stages are pending. This status was observed at
+Certification and Publishing stages were pending. This status was observed at
 **2026-10-02T03:34:25Z**; the exact submission time was not recorded. Evidence is
 saved as `outputs/whitehat-store-submitted.jpg` in the task's output directory.
 Publisher display name: `omni.apps`; the current
@@ -48,7 +79,8 @@ documented contact, `reportapp@microsoft.com`, with the real product identity,
 account type, preserved response functions and unresolved package lifecycle.
 An eligibility inquiry was also sent to `support@signpath.io` for the Foundation
 free-signing route. Neither request constitutes approval, signing acceptance,
-or app certification. Both responses are pending.
+or app certification. Both responses were pending at this 2 October observation;
+the later Microsoft response and reconsideration are recorded above.
 
 The [MSIX lifecycle review](msix-lifecycle-review.md) records the reserved identity
 and validation questions. The manifest is now consumed by

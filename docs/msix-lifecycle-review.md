@@ -1,10 +1,29 @@
 # Whitehat Security Tool: MSIX lifecycle review
 
-**The 7.4.20 MSIX has been submitted for Microsoft review: In certification,
-Pre-processing in progress. It is not certified or published, and the local
-readiness attestations remain incomplete.** The package retains supported monitoring and explicit response
+**A 10.6.3 certification rejection concerning `allowElevation` was observed on
+5 October 2026. On 6 October, the unchanged 7.4.20 MSIX was resubmitted with
+expanded justification. Partner Center shows In certification, Submission
+complete and Pre-processing in progress; Publishing has not started.
+It is not certified or published, and local readiness attestations remain
+incomplete.** The package retains supported monitoring and explicit response
 functions. Microsoft Store signing remains the free distribution route, subject
 to Microsoft's restricted-capability decision and successful certification.
+
+The publisher shared Microsoft's request for an elevation justification. The
+reconsideration explains purpose, functions, alternatives, least privilege,
+safeguards and actual write scope while retaining the validation limitations.
+The 2 October submission observations below remain historical evidence. See
+[the submission guide](store-submission.md) for the correspondence timeline;
+Microsoft approval has not been granted and the SignPath response is unknown.
+
+The resubmission status was observed at **2026-10-06T10:55:51Z**, not recorded as
+an exact submission time, in Submission 1 (`1152921505702025572`). Screenshot:
+`outputs/whitehat-store-resubmitted-2026-10-06.jpg` in the task's output directory.
+The package remains the 7.4.20.0 candidate from product commit
+`8a09174649a34c86705e8c311c67da21b61cea34`, with SHA-256
+`352319BE4D8A16CFCEDCE6976AC28F59CD61D932E6A9D01599C24A062F6A04A4`.
+The local `StoreSubmission` attestation check was not changed or passed; no
+pending evidence was marked Verified because of the UI resubmission.
 
 ## Confirmed Store identity
 
@@ -158,7 +177,7 @@ an approved shortcut; each introduces additional deployment and permission issue
 The development manifest proposes none of those capabilities.
 
 An advance capability reply and a certification submission are each distinct from
-Microsoft's approval. The submitted package remains under review; the outstanding
+Microsoft's approval. The unchanged package has been resubmitted for reconsideration; the outstanding
 capability/account decision and runtime evidence are still required to establish
 release readiness. UI submission does not mark any of those requirements Verified.
 

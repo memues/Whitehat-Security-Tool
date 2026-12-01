@@ -1158,9 +1158,13 @@ Run("Alerts response controls fit the minimum dashboard size", () =>
             Application.DoEvents();
             var regedit = GetPrivateField<Button>(
                 form, "_btnRegedit");
+#if STORE_BUILD
+            Equal(false, regedit.Visible);
+#else
             Equal(true, regedit.Visible);
-            Equal("Undo Registry Change", remediate.Text);
             AssertInside(detail, regedit);
+#endif
+            Equal("Undo Registry Change", remediate.Text);
             AssertInside(detail, remediate);
 
             InvokePrivate(form, "ShowPage", "Settings");
@@ -1168,6 +1172,9 @@ Run("Alerts response controls fit the minimum dashboard size", () =>
             var pages =
                 GetPrivateField<Dictionary<string, Panel>>(
                     form, "_navPages");
+#if STORE_BUILD
+            Equal(false, pages["Settings"].Controls.Cast<Control>().Any(c => c.Text == "Apply / Repair"));
+#else
             var dnsApply = GetPrivateField<Button>(
                 form, "_dnsApplyButton");
             var dnsStatus = GetPrivateField<Label>(
@@ -1175,6 +1182,7 @@ Run("Alerts response controls fit the minimum dashboard size", () =>
             Equal("Apply / Repair", dnsApply.Text);
             AssertFitsWidth(pages["Settings"], dnsApply);
             AssertFitsWidth(pages["Settings"], dnsStatus);
+#endif
 
             // Every right-click action must also exist as a button, or the
             // capability is invisible to anyone who never right-clicks.
@@ -1829,6 +1837,7 @@ static void AssertInside(Control parent, Control child)
             $"child={child.Bounds}, parent={parent.ClientSize}.");
 }
 
+#if !STORE_BUILD
 static void AssertFitsWidth(Control parent, Control child)
 {
     if (child.Left < 0 || child.Right > parent.ClientSize.Width)
@@ -1836,3 +1845,4 @@ static void AssertFitsWidth(Control parent, Control child)
             $"{child.Name}/{child.Text} exceeds its parent width: " +
             $"child={child.Bounds}, parent={parent.ClientSize}.");
 }
+#endif

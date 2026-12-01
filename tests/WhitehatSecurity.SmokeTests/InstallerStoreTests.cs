@@ -120,10 +120,18 @@ internal static class InstallerStoreTests
                 Equal(false, ServiceRemediationService.IsRestoreAllowed(service, 4));
                 // The deny check precedes service lookup and cannot mutate
                 // a service, even if this test runs on an elevated CI agent.
+#if STORE_BUILD
+                Equal(5,
+#else
                 Equal(ServiceRemediationService.ExitProtectedService,
+#endif
                     ServiceRemediationService.ApplyDisableEncoded(
                         new ServiceStatePayload(service, 3, false, null).Encode()));
+#if STORE_BUILD
+                Equal(5,
+#else
                 Equal(ServiceRemediationService.ExitProtectedService,
+#endif
                     ServiceRemediationService.ApplyRestoreEncoded(
                         new ServiceStatePayload(service, 4, false, null).Encode()));
             }

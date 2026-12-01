@@ -77,8 +77,8 @@ public sealed class SecurityEventEngine : IMonitorEngine
         _logger?.Warn(
             $"Security event monitoring is OFF: {reason}. "
             + "Remote logons, failed logons and new local accounts will not "
-            + "raise alerts. Run the program elevated, or add this account "
-            + "to the local \"Event Log Readers\" group, to enable it.");
+            + "raise alerts. Access requires membership in "
+            + "the local \"Event Log Readers\" group or equivalent permission.");
     }
 
     /// <summary>

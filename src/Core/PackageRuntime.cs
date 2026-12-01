@@ -18,6 +18,13 @@ public static class PackageRuntime
     private const int AppModelErrorNoPackage = 15700;
     private static readonly Lazy<string?> FamilyName = new(ReadFamilyName);
 
+    internal static bool AllowsAdministratorActions =>
+#if STORE_BUILD
+        false;
+#else
+        true;
+#endif
+
     public static string? PackageFamilyName => FamilyName.Value;
     public static bool IsPackaged => PackageFamilyName is not null;
 

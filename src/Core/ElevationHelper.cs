@@ -36,6 +36,7 @@ public static class ElevationHelper
         Logger? logger = null,
         int timeoutMilliseconds = 30_000)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return 5;
         if (string.IsNullOrWhiteSpace(arguments)
             || arguments.Contains('\r')
             || arguments.Contains('\n'))
@@ -214,6 +215,7 @@ if (Test-Path $backup) {
 
     private static int RunDirect(string script, Logger? logger)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return 5;
         var tmpFile = Path.Combine(
             Path.GetTempPath(), $"whs_cleanup_{Guid.NewGuid():N}.ps1");
         try
@@ -254,6 +256,7 @@ if (Test-Path $backup) {
     /// </summary>
     public static int RunElevated(string script, Logger? logger = null)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return 5;
         string tmpFile = Path.Combine(Path.GetTempPath(),
             $"whs_elev_{Guid.NewGuid():N}.ps1");
         string errorFile = Path.Combine(Path.GetTempPath(),

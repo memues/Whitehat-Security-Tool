@@ -1,5 +1,7 @@
 # Whitehat Security Tool privacy policy
 
+**Microsoft Store edition (7.4.21 and later).** This edition runs with the current user's permissions. It does not request administrator access, configure firewall, hosts, DNS or services, or roll back machine-wide startup entries. References below to those features and their backups apply to the standalone edition.
+
 Last updated: 2 October 2026
 
 Whitehat Security Tool is a local Windows security monitoring utility maintained in the

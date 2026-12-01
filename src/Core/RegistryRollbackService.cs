@@ -158,7 +158,7 @@ public static class RegistryRollbackService
     private static bool IsSupportedRollback(RegistryChangePayload payload)
     {
 #if STORE_BUILD
-        return IsStoreRollbackPath(payload.KeyPath);
+        return payload.Hive == RegistryHive.CurrentUser && IsStoreRollbackPath(payload.KeyPath);
 #else
         return true;
 #endif

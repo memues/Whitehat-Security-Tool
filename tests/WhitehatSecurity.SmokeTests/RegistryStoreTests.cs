@@ -25,6 +25,17 @@ internal static class RegistryStoreTests
         });
 
 #if STORE_BUILD
+        run("Store edition refuses administrator operations", () =>
+        {
+            Equal(5, ElevationHelper.RunSelfElevated(""));
+            Equal(5, ElevationHelper.RunElevated(""));
+            Equal(5, ServiceRemediationService.ApplyDisableEncoded(""));
+            Equal(5, ServiceRemediationService.ApplyRestoreEncoded(""));
+            var payload = new RegistryChangePayload(RegistryHive.LocalMachine, RegistryView.Registry64,
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "StorePolicyTest",
+                "changed", RegistryValueSnapshot.Missing, RegistryValueSnapshot.Missing);
+            Equal(RegistryRollbackService.ExitUnsupportedPolicy, RegistryRollbackService.ApplyEncoded(payload.Encode()));
+        });
         run("Store registry rollback rejects Windows security targets before accessing the registry", () =>
         {
             var targets = new[]

@@ -109,6 +109,7 @@ public static class ServiceRemediationService
     public static ServiceRemediationResult Disable(
         string serviceName, Logger? logger = null)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return new ServiceRemediationResult(false, "Service changes are unavailable in the Store edition.");
         if (!TryCapture(serviceName, out var state, out var error))
             return new ServiceRemediationResult(false, error);
         if (ProtectedServices.Contains(serviceName))
@@ -187,6 +188,7 @@ public static class ServiceRemediationService
     public static ServiceRemediationResult Restore(
         string encoded, Logger? logger = null)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return new ServiceRemediationResult(false, "Service changes are unavailable in the Store edition.");
         if (!ServiceStatePayload.TryDecode(encoded, out _))
             return new ServiceRemediationResult(
                 false, "The saved service state is invalid.");
@@ -209,6 +211,7 @@ public static class ServiceRemediationService
 
     public static int ApplyDisableEncoded(string encoded)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return 5;
         if (!ServiceStatePayload.TryDecode(encoded, out var payload))
             return ExitInvalidPayload;
         if (ProtectedServices.Contains(payload!.ServiceName))
@@ -238,6 +241,7 @@ public static class ServiceRemediationService
 
     public static int ApplyRestoreEncoded(string encoded)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return 5;
         if (!ServiceStatePayload.TryDecode(encoded, out var payload))
             return ExitInvalidPayload;
         if (!IsRestoreAllowed(payload!.ServiceName, payload.StartMode))

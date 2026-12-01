@@ -43,7 +43,7 @@ function Assert-Manifest([xml] $Manifest) {
     $capabilities = @($Manifest.Package.Capabilities.ChildNodes |
         Where-Object { $_.NodeType -eq [Xml.XmlNodeType]::Element } |
         ForEach-Object { $_.GetAttribute('Name') })
-    if ($capabilities.Count -ne 2 -or 'runFullTrust' -notin $capabilities -or 'allowElevation' -notin $capabilities) {
+    if ($capabilities.Count -ne 1 -or 'runFullTrust' -notin $capabilities) {
         throw 'Unexpected capability set. Review the manifest before producing a new candidate.'
     }
 }

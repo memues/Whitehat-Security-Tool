@@ -88,7 +88,7 @@ internal static class Program
         // Setup is handled before any dashboard or first-run initialization.
         // Windows deployment owns MSIX installation and removal. Never let a
         // packaged command invoke the legacy system-wide self-installer.
-        if (PackageRuntime.IsPackaged && (install || uninstall))
+        if ((!PackageRuntime.AllowsAdministratorActions || PackageRuntime.IsPackaged) && (install || uninstall))
         {
             if (!quiet)
                 MessageBox.Show(
@@ -113,6 +113,9 @@ internal static class Program
                 or "Settings" or "Logs" or "Console"))
             initialTab = null;
 
+        if (!PackageRuntime.AllowsAdministratorActions &&
+            (registryRollback is not null || disableAlertService is not null || restoreAlertService is not null))
+            return InstallerExitCodes.InvalidParameter;
         if (registryRollback is not null)
             return RegistryRollbackService.ApplyEncoded(registryRollback);
         if (disableAlertService is not null)
@@ -131,7 +134,7 @@ internal static class Program
         // ── First-run install prompt ────────────────────────────────────
         // Done BEFORE acquiring the mutex so the launched installed copy
         // does not race with this process for mutex ownership.
-        if (!PackageRuntime.IsPackaged && !silent && !Installer.IsRunningFromInstallDir())
+        if (PackageRuntime.AllowsAdministratorActions && !PackageRuntime.IsPackaged && !silent && !Installer.IsRunningFromInstallDir())
         {
             string? prompt = null;
             bool alreadyInstalled = Installer.IsAlreadyInstalled();
@@ -362,6 +365,7 @@ internal static class Program
 
     private static int LaunchSelfElevated(string arguments)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return InstallerExitCodes.InvalidParameter;
         var self = Environment.ProcessPath
             ?? throw new InvalidOperationException("ProcessPath null");
         try

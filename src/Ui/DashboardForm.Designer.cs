@@ -798,7 +798,7 @@ public sealed partial class DashboardForm
 
         var subtitle = new Label
         {
-            Text      = "Toggle which findings raise notifications. Changes save automatically. Items marked [admin] trigger UAC.",
+            Text      = "Toggle which findings raise notifications. Changes save automatically." + (PackageRuntime.AllowsAdministratorActions ? " Items marked [admin] trigger UAC." : ""),
             Font      = Theme.Body(9),
             ForeColor = Theme.TextDim,
             AutoSize  = false,
@@ -867,125 +867,128 @@ public sealed partial class DashboardForm
         y = AddSettingCheckbox(page, "EnableToastNotifications", "Enable Toast Notifications",    "Show Windows toast/balloon notifications for alerts", _config.EnableToastNotifications, y);
         y = AddSettingCheckbox(page, "BeepOnAlert",              "Beep on Alert",                 "Play system beep when alerts occur", _config.BeepOnAlert, y);
 
-        // -------- Firewall Profiles --------
-        y = AddSectionHeader(page, "Firewall Profiles  [admin]", y + 8);
-        y = AddSettingCheckbox(page, "FW_DomainProfile",  "Domain Firewall Profile",  "Enable Windows Firewall for domain networks",        _config.FW_DomainProfile,  y);
-        y = AddSettingCheckbox(page, "FW_PrivateProfile", "Private Firewall Profile", "Enable Windows Firewall for private/home networks",  _config.FW_PrivateProfile, y);
-        y = AddSettingCheckbox(page, "FW_PublicProfile",  "Public Firewall Profile",  "Enable Windows Firewall for public networks",        _config.FW_PublicProfile,  y);
-
-        // -------- Firewall Block Rules --------
-        y = AddSectionHeader(page, "Firewall Block Rules  [admin]", y + 8);
-        y = AddSettingCheckbox(page, "FW_BlockInbound",  "Block All Inbound",   "Create a managed rule that blocks all incoming traffic until removed", _config.FW_BlockInbound,  y);
-        y = AddSettingCheckbox(page, "FW_BlockPing",     "Block ICMP Ping",     "Block incoming ping requests",                              _config.FW_BlockPing,     y);
-        y = AddSettingCheckbox(page, "FW_BlockLAN",      "Block LAN Traffic",   "Block all local network traffic",                           _config.FW_BlockLAN,      y);
-        y = AddSettingCheckbox(page, "FW_BlockDevices",  "Block Device Discovery", "Block SMB / NetBIOS / LLMNR / mDNS",                     _config.FW_BlockDevices,  y);
-
-        // -------- Host-Based Protection --------
-        y = AddSectionHeader(page, "Host-Based Protection  [admin]", y + 8);
-        y = AddSettingCheckbox(page, "PF_BlockTrackers",  "Block Trackers",     "Block known tracking domains via hosts file",          _config.PF_BlockTrackers,  y);
-        y = AddSettingCheckbox(page, "PF_BlockMalware",   "Block Malware",      "Block known malware domains via hosts file",            _config.PF_BlockMalware,   y);
-        y = AddSettingCheckbox(page, "PF_BlockTelemetry", "Block Telemetry",    "Block Windows and third-party telemetry domains",       _config.PF_BlockTelemetry, y);
-
-        // -------- DNS section --------
-        y = AddSectionHeader(page, "DNS & Secure DNS  [admin]", y + 8);
-        var dnsLabel = new Label
+        if (PackageRuntime.AllowsAdministratorActions)
         {
-            Text      = "DNS Provider:",
-            Font      = new Font("Segoe UI", 10, FontStyle.Bold),
-            ForeColor = Theme.TextMain,
-            AutoSize  = true,
-            Location  = new Point(20, y + 6),
-        };
-        page.Controls.Add(dnsLabel);
-        var dnsCombo = new ComboBox
-        {
-            Location      = new Point(160, y + 4),
-            Size          = new Size(220, 24),
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            BackColor     = Theme.Card,
-            ForeColor     = Theme.TextMain,
-            FlatStyle     = FlatStyle.Flat,
-            Font          = Theme.Body(9),
-        };
-        dnsCombo.Items.AddRange(
-            DnsConfiguration.ProviderNames.ToArray<object>());
-        dnsCombo.SelectedItem = _config.DNS_Provider;
-        dnsCombo.SelectedIndexChanged += OnDnsProviderChanged;
-        page.Controls.Add(dnsCombo);
-        _dnsProviderCombo = dnsCombo;
-        var dnsApply = new Button
-        {
-            Text      = "Apply / Repair",
-            Location  = new Point(392, y + 3),
-            Size      = new Size(126, 28),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Theme.AccentDim,
-            ForeColor = Theme.TextMain,
-            Font      = Theme.Body(9, FontStyle.Bold),
-            Cursor    = Cursors.Hand,
-        };
-        dnsApply.FlatAppearance.BorderSize = 0;
-        dnsApply.Click += OnApplyDnsClick;
-        page.Controls.Add(dnsApply);
-        _dnsApplyButton = dnsApply;
+            // -------- Firewall Profiles --------
+            y = AddSectionHeader(page, "Firewall Profiles  [admin]", y + 8);
+            y = AddSettingCheckbox(page, "FW_DomainProfile",  "Domain Firewall Profile",  "Enable Windows Firewall for domain networks",        _config.FW_DomainProfile,  y);
+            y = AddSettingCheckbox(page, "FW_PrivateProfile", "Private Firewall Profile", "Enable Windows Firewall for private/home networks",  _config.FW_PrivateProfile, y);
+            y = AddSettingCheckbox(page, "FW_PublicProfile",  "Public Firewall Profile",  "Enable Windows Firewall for public networks",        _config.FW_PublicProfile,  y);
 
-        var dnsStatus = new Label
-        {
-            Text      = "Ready to apply and verify",
-            Location  = new Point(160, y + 35),
-            AutoSize  = true,
-            Font      = Theme.Body(8.5f),
-            ForeColor = Theme.TextDim,
-        };
-        page.Controls.Add(dnsStatus);
-        _dnsStatusLabel = dnsStatus;
-        y += 58;
+            // -------- Firewall Block Rules --------
+            y = AddSectionHeader(page, "Firewall Block Rules  [admin]", y + 8);
+            y = AddSettingCheckbox(page, "FW_BlockInbound",  "Block All Inbound",   "Create a managed rule that blocks all incoming traffic until removed", _config.FW_BlockInbound,  y);
+            y = AddSettingCheckbox(page, "FW_BlockPing",     "Block ICMP Ping",     "Block incoming ping requests",                              _config.FW_BlockPing,     y);
+            y = AddSettingCheckbox(page, "FW_BlockLAN",      "Block LAN Traffic",   "Block all local network traffic",                           _config.FW_BlockLAN,      y);
+            y = AddSettingCheckbox(page, "FW_BlockDevices",  "Block Device Discovery", "Block SMB / NetBIOS / LLMNR / mDNS",                     _config.FW_BlockDevices,  y);
+
+            // -------- Host-Based Protection --------
+            y = AddSectionHeader(page, "Host-Based Protection  [admin]", y + 8);
+            y = AddSettingCheckbox(page, "PF_BlockTrackers",  "Block Trackers",     "Block known tracking domains via hosts file",          _config.PF_BlockTrackers,  y);
+            y = AddSettingCheckbox(page, "PF_BlockMalware",   "Block Malware",      "Block known malware domains via hosts file",            _config.PF_BlockMalware,   y);
+            y = AddSettingCheckbox(page, "PF_BlockTelemetry", "Block Telemetry",    "Block Windows and third-party telemetry domains",       _config.PF_BlockTelemetry, y);
+
+            // -------- DNS section --------
+            y = AddSectionHeader(page, "DNS & Secure DNS  [admin]", y + 8);
+            var dnsLabel = new Label
+            {
+                Text      = "DNS Provider:",
+                Font      = new Font("Segoe UI", 10, FontStyle.Bold),
+                ForeColor = Theme.TextMain,
+                AutoSize  = true,
+                Location  = new Point(20, y + 6),
+            };
+            page.Controls.Add(dnsLabel);
+            var dnsCombo = new ComboBox
+            {
+                Location      = new Point(160, y + 4),
+                Size          = new Size(220, 24),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                BackColor     = Theme.Card,
+                ForeColor     = Theme.TextMain,
+                FlatStyle     = FlatStyle.Flat,
+                Font          = Theme.Body(9),
+            };
+            dnsCombo.Items.AddRange(
+                DnsConfiguration.ProviderNames.ToArray<object>());
+            dnsCombo.SelectedItem = _config.DNS_Provider;
+            dnsCombo.SelectedIndexChanged += OnDnsProviderChanged;
+            page.Controls.Add(dnsCombo);
+            _dnsProviderCombo = dnsCombo;
+            var dnsApply = new Button
+            {
+                Text      = "Apply / Repair",
+                Location  = new Point(392, y + 3),
+                Size      = new Size(126, 28),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Theme.AccentDim,
+                ForeColor = Theme.TextMain,
+                Font      = Theme.Body(9, FontStyle.Bold),
+                Cursor    = Cursors.Hand,
+            };
+            dnsApply.FlatAppearance.BorderSize = 0;
+            dnsApply.Click += OnApplyDnsClick;
+            page.Controls.Add(dnsApply);
+            _dnsApplyButton = dnsApply;
+
+            var dnsStatus = new Label
+            {
+                Text      = "Ready to apply and verify",
+                Location  = new Point(160, y + 35),
+                AutoSize  = true,
+                Font      = Theme.Body(8.5f),
+                ForeColor = Theme.TextDim,
+            };
+            page.Controls.Add(dnsStatus);
+            _dnsStatusLabel = dnsStatus;
+            y += 58;
 
 #if STORE_BUILD
-        var dohNotice = new Label
-        {
-            Text = "Manage DNS encryption in Windows network settings for the selected adapter.",
-            Location = new Point(20, y),
-            Size = new Size(800, 34),
-            Font = Theme.Body(9),
-            ForeColor = Theme.TextDim,
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-        };
-        page.Controls.Add(dohNotice);
-        y += 38;
-        var windowsDnsSettings = new Button
-        {
-            Text = "Open Windows Network Settings",
-            Location = new Point(20, y),
-            Size = new Size(290, 32),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Theme.AccentDim,
-            ForeColor = Theme.TextMain,
-            Font = Theme.Body(9),
-            Cursor = Cursors.Hand,
-        };
-        windowsDnsSettings.FlatAppearance.BorderSize = 0;
-        windowsDnsSettings.Click += (_, _) =>
-        {
-            try
+            var dohNotice = new Label
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    "ms-settings:network-status") { UseShellExecute = true });
-            }
-            catch (Exception ex)
+                Text = "Manage DNS encryption in Windows network settings for the selected adapter.",
+                Location = new Point(20, y),
+                Size = new Size(800, 34),
+                Font = Theme.Body(9),
+                ForeColor = Theme.TextDim,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            };
+            page.Controls.Add(dohNotice);
+            y += 38;
+            var windowsDnsSettings = new Button
             {
-                _logger.Error($"Windows network settings: {ex.Message}");
-                MessageBox.Show(this, "Open Windows Settings > Network & internet to " +
-                    "manage DNS encryption for your adapter.", "Windows Network Settings",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-        };
-        page.Controls.Add(windowsDnsSettings);
-        y += 40;
+                Text = "Open Windows Network Settings",
+                Location = new Point(20, y),
+                Size = new Size(290, 32),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Theme.AccentDim,
+                ForeColor = Theme.TextMain,
+                Font = Theme.Body(9),
+                Cursor = Cursors.Hand,
+            };
+            windowsDnsSettings.FlatAppearance.BorderSize = 0;
+            windowsDnsSettings.Click += (_, _) =>
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                        "ms-settings:network-status") { UseShellExecute = true });
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error($"Windows network settings: {ex.Message}");
+                    MessageBox.Show(this, "Open Windows Settings > Network & internet to " +
+                        "manage DNS encryption for your adapter.", "Windows Network Settings",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            };
+            page.Controls.Add(windowsDnsSettings);
+            y += 40;
 #else
-        y = AddSettingCheckbox(page, "DNS_DoH", "Enable DNS over HTTPS", "Encrypt DNS queries (requires compatible provider)", _config.DNS_DoH, y);
+            y = AddSettingCheckbox(page, "DNS_DoH", "Enable DNS over HTTPS", "Encrypt DNS queries (requires compatible provider)", _config.DNS_DoH, y);
 #endif
-        ApplyDnsControlState();
+            ApplyDnsControlState();
+        }
 
         // Final padding so the last setting isn't flush with the bottom edge
         page.Controls.Add(new Panel { Location = new Point(0, y + 24), Size = new Size(1, 1) });

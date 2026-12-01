@@ -504,14 +504,14 @@ public sealed partial class DashboardForm : Form
             return;
         }
         if (_alertContextMenu is null) { e.Cancel = true; return; }
-        _ctxBlockIp.Visible    = a.RemoteIp is not null
+        _ctxBlockIp.Visible    = PackageRuntime.AllowsAdministratorActions && a.RemoteIp is not null
             && GetAlertActionState(a).BlockedIp is null;
         _ctxIpLookup.Visible   = a.RemoteIp is not null;
         _ctxKill.Visible       = a.ProcessId is int pid && pid > 0;
         var filePath = ThreatPath.Normalize(a.Path);
         _ctxOpenLog.Visible    =
             filePath is not null && File.Exists(filePath);
-        _ctxRegedit.Visible    = HasRegistryLocation(a);
+        _ctxRegedit.Visible    = PackageRuntime.AllowsAdministratorActions && HasRegistryLocation(a);
         _ctxInspect.Visible    = CanInspect(a);
         _ctxRemediate.Visible  = CanRemediate(a);
         _ctxRemediate.Text     = RemediationButtonText(a);
@@ -788,12 +788,12 @@ public sealed partial class DashboardForm : Form
 
         // Action button visibility
         _btnIpLookup.Visible    = a.RemoteIp is not null;
-        _btnBlockIp.Visible     = a.RemoteIp is not null
+        _btnBlockIp.Visible     = PackageRuntime.AllowsAdministratorActions && a.RemoteIp is not null
             && actionState.BlockedIp is null;
         var filePath = ThreatPath.Normalize(a.Path);
         _btnOpenLog.Visible     =
             filePath is not null && File.Exists(filePath);
-        _btnRegedit.Visible     = HasRegistryLocation(a);
+        _btnRegedit.Visible     = PackageRuntime.AllowsAdministratorActions && HasRegistryLocation(a);
         _btnInspectThreat.Visible = CanInspect(a);
         _btnRemediate.Visible = CanRemediate(a);
         _btnRemediate.Text = RemediationButtonText(a);
@@ -869,6 +869,7 @@ public sealed partial class DashboardForm : Form
 
     private void OnRegeditClick(object? sender, EventArgs e)
     {
+        if (!PackageRuntime.AllowsAdministratorActions) return;
         try
         {
             var use32BitView = false;
@@ -1182,6 +1183,11 @@ public sealed partial class DashboardForm : Form
         catch
         {
             if (!RequireRecoveryFolder()) return;
+            if (!PackageRuntime.AllowsAdministratorActions)
+            {
+                MessageBox.Show("Windows did not allow this process to be terminated with your current permissions.", "Kill Process");
+                return;
+            }
             int rc = ElevationHelper.KillProcessElevated(pid, _logger);
             if (rc == 0)
                 MarkAlertMitigated(
@@ -1207,7 +1213,7 @@ public sealed partial class DashboardForm : Form
             state.Status =
                 $"File is in recoverable quarantine ({state.Quarantine.Id}).";
         }
-        if (TryGetServiceName(alert, out var serviceName))
+        if (PackageRuntime.AllowsAdministratorActions && TryGetServiceName(alert, out var serviceName))
         {
             state.ServiceRestorePayload =
                 ServiceRemediationService.FindRestorePayload(
@@ -1251,7 +1257,7 @@ public sealed partial class DashboardForm : Form
         if (TryGetServiceName(alert, out _)
             && !alert.Title.Contains(
                 "REMOVED", StringComparison.OrdinalIgnoreCase))
-            return true;
+            return PackageRuntime.AllowsAdministratorActions;
         var path = ThreatPath.Normalize(alert.Path);
         return path is not null
             && File.Exists(path)

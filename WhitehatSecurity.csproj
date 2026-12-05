@@ -7,11 +7,18 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- The dashboard is laid out in fixed 96-DPI pixels by hand. Under
+         PerMonitorV2 its point-sized fonts grew with the display scale but
+         none of those pixel positions did, so at 2560x1600 / 200 % text was
+         clipped and controls overlapped (Store certification 10.1.2.10).
+         GDI scaling lets Windows scale the whole window uniformly while still
+         rendering GDI text crisply at the real DPI. src/Ui/WindowFit.cs keeps
+         windows inside the resulting logical working area. -->
+    <ApplicationHighDpiMode>DpiUnawareGdiScaled</ApplicationHighDpiMode>
     <RootNamespace>WhitehatSecurity</RootNamespace>
     <AssemblyName>WhitehatSecurity</AssemblyName>
     <AssemblyTitle>Whitehat Security Tool</AssemblyTitle>
-    <Version>7.4.21.0</Version>
+    <Version>7.4.22.0</Version>
     <Company>Whitehat Security</Company>
     <Product>Whitehat Security Tool</Product>
     <Description>Real-time Windows security monitoring tool — C# port</Description>

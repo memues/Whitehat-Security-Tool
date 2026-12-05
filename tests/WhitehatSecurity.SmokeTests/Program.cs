@@ -716,6 +716,48 @@ Run("Version metadata agrees across the project", () =>
         Installer.ProductVersion);
 });
 
+Run("UI scales with GDI scaling at every display scale", () =>
+{
+    // Store certification 10.1.2.10 failed at 2560x1600 / 200 % while the
+    // fixed-pixel layout ran PerMonitorV2. Keep the process GDI-scaled.
+    var root = FindRepositoryRoot();
+    if (root is null) return;
+    var csproj = File.ReadAllText(Path.Combine(root, "WhitehatSecurity.csproj"));
+    var mode = System.Text.RegularExpressions.Regex.Match(
+        csproj, @"<ApplicationHighDpiMode>([^<]+)</ApplicationHighDpiMode>").Groups[1].Value;
+    Equal("DpiUnawareGdiScaled", mode);
+    var manifest = File.ReadAllText(Path.Combine(root, "app.manifest"));
+    // A manifest DPI declaration would override the project setting.
+    Equal(false, manifest.Contains("dpiAware", StringComparison.OrdinalIgnoreCase));
+});
+
+Run("Windows fit common logical working areas", () =>
+{
+    // Logical working areas (96-DPI units) of common resolution/scale pairs,
+    // with a 48 px taskbar: 2560x1600@200 %, 1920x1080@150 %, 1366x768@125 %,
+    // 1280x800@100 % and 1920x1200@200 %.
+    var areas = new[]
+    {
+        new System.Drawing.Rectangle(0, 0, 1280, 752),
+        new System.Drawing.Rectangle(0, 0, 1280, 672),
+        new System.Drawing.Rectangle(0, 0, 1093, 566),
+        new System.Drawing.Rectangle(0, 0, 1280, 752),
+        new System.Drawing.Rectangle(0, 0, 960, 552),
+    };
+    foreach (var area in areas)
+    {
+        var size = WindowFit.Fit(new System.Drawing.Size(1080, 720), area);
+        Equal(true, size.Width <= area.Width && size.Height <= area.Height);
+        var min = WindowFit.Fit(new System.Drawing.Size(960, 600), area);
+        Equal(true, min.Width <= size.Width && min.Height <= size.Height);
+        var at = WindowFit.Centre(size, area);
+        Equal(true, area.Contains(new System.Drawing.Rectangle(at, size)));
+    }
+    // Large screens keep the designed size.
+    Equal(new System.Drawing.Size(1080, 720),
+        WindowFit.Fit(new System.Drawing.Size(1080, 720), new System.Drawing.Rectangle(0, 0, 2560, 1392)));
+});
+
 Run("Upgrade detection compares major.minor.build", () =>
 {
     Equal(true, Installer.IsUpgrade(

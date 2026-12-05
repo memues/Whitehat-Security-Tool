@@ -38,6 +38,8 @@ public sealed partial class DashboardForm
         ForeColor     = Theme.TextMain;
         Font          = Theme.Body();
         MinimumSize   = new Size(960, 600);
+        // Clamp both sizes to small logical working areas (e.g. 150 % on 1080p).
+        WindowFit.KeepOnScreen(this);
 
         // ---------------- Sidebar ----------------
         _sidebar = new Panel
@@ -1041,11 +1043,13 @@ public sealed partial class DashboardForm
         };
         card.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
+        // AutoSize: a fixed 20 px height cut off the descenders of the 10 pt
+        // bold caption ("Integrity", "Changes").
         var cb = new CheckBox
         {
             Text      = label,
-            Location  = new Point(14, 6),
-            Size      = new Size(420, 20),
+            Location  = new Point(14, 3),
+            AutoSize  = true,
             Font      = new Font("Segoe UI", 10, FontStyle.Bold),
             ForeColor = Theme.TextMain,
             BackColor = Theme.Card,
@@ -1059,8 +1063,8 @@ public sealed partial class DashboardForm
         var d = new Label
         {
             Text      = desc,
-            Location  = new Point(34, 26),
-            Size      = new Size(770, 16),
+            Location  = new Point(34, 27),
+            Size      = new Size(770, 17),
             Font      = Theme.Body(8),
             ForeColor = Theme.TextDim,
             BackColor = Theme.Card,

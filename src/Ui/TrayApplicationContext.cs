@@ -160,11 +160,11 @@ public sealed class TrayApplicationContext : ApplicationContext
                 StartPosition = FormStartPosition.CenterScreen,
                 Size = new Size(780, 650),
                 MinimumSize = new Size(480, 360),
-                AutoScaleMode = AutoScaleMode.Dpi,
                 ShowIcon = false,
                 MinimizeBox = false,
                 Padding = new Padding(16),
             };
+            WindowFit.KeepOnScreen(dialog);
             using var noticeFont = new Font("Segoe UI", 10);
             var notice = new TextBox
             {

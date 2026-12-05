@@ -15,6 +15,24 @@ complete and Pre-processing in progress; Publishing has not started. Capability/
 approval and the remaining runtime validation are unresolved. Neither packaging
 script submits a product, and the local readiness attestation check has not passed.
 
+## Display-scaling fix — 7.4.22, 5 December 2026
+
+Submission 1 with 7.4.21.0 failed certification on 4 December 2026 under
+policy **10.1.2.10** (not fully accessible at common scaling values), observed
+on an ASUS ExpertBook P5405 at 2560×1600 and 200 %, OS build 26300. The
+hand-written dashboard layout uses fixed 96-DPI pixel positions, but the
+process ran PerMonitorV2, so fonts doubled while positions did not.
+
+7.4.22.0 runs with `DpiUnawareGdiScaled`: Windows scales the whole window
+uniformly and still renders GDI text at the real DPI. `src/Ui/WindowFit.cs`
+clamps the dashboard and notice windows to the logical working area (for
+example 1280×672 at 1920×1080 / 150 % and 1093×566 at 1366×768 / 125 %).
+Settings checkboxes now auto-size so descenders are not clipped. Smoke tests
+lock the DPI mode and the window-fit arithmetic. Locally verified on
+2560×1440 / 100 % only: process context is GDI-scaled unaware and every page
+lays out at 1093×600; 200 % behaviour relies on Windows GDI scaling and was
+not observed on a 200 % display.
+
 ## Reconsideration status — 6 October 2026
 
 The publisher shared Microsoft's response requesting justification for elevated

@@ -1,11 +1,12 @@
 # Microsoft Store preparation
 
-## Current package configuration for 7.5.0.0
+## Current package configuration for 7.5.1.0
 
 The MSIX edition uses the existing Whitehat Security Tool Store identity
-(9MTVDV7FSJDS). It keeps the standard-user execution model and GDI display
-scaling of 7.4.22.0. Its only restricted capability is `runFullTrust`.
-It does not request elevation. Windows manages installation and startup.
+(9MTVDV7FSJDS). The dashboard retains medium integrity and GDI display
+scaling. Version 7.5.0.0 used only `runFullTrust`. This package adds
+`allowElevation` for a [single read-only Security log review](store-elevation.md)
+after a denied read and explicit consent. Windows manages installation and startup.
 The standalone executable has its own installer and additional actions that
 require administrator approval.
 

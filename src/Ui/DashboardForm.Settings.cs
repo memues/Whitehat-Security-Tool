@@ -89,6 +89,31 @@ public sealed partial class DashboardForm
         AddSwitch(display, "BeepOnAlert", "Beep on alert",
             "Play a system sound when an alert arrives.", _config.BeepOnAlert);
 
+        var review = Section("Security log review");
+        var reviewRow = review.AddRow("Review activity Windows failed logons remote desktop accounts 24 hours administrator UAC", 84);
+        var reviewTitle = new Label
+        {
+            Text = "Sign-ins and new accounts · Last 24 hours", Font = captionFont,
+            ForeColor = Theme.TextMain, Location = new Point(14, 11), Size = new Size(reviewRow.Width - 178, 22),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+        };
+        var reviewDetail = new Label
+        {
+            Text = "View counts on this PC. If Windows denies access, you can approve a one-time administrator read.",
+            Font = detailFont, ForeColor = Theme.TextDim, Location = new Point(14, 34),
+            Size = new Size(reviewRow.Width - 178, 46),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+        };
+        var reviewButton = new Button
+        {
+            Name = "ReviewSecurityLog", Text = "Review activity", AccessibleDescription = reviewDetail.Text,
+            Location = new Point(reviewRow.Width - 152, 25), Size = new Size(136, 34),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+        };
+        Theme.StyleButton(reviewButton, primary: true);
+        reviewButton.Click += async (_, _) => await SecurityLogReview.ReviewAsync(this, reviewButton);
+        reviewRow.Controls.AddRange(new Control[] { reviewTitle, reviewDetail, reviewButton });
+
         var categories = Section("Notification categories");
         AddSwitch(categories, "Firmware", "Firmware integrity changes",
             "New, modified or deleted driver and firmware files.");

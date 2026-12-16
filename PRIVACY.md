@@ -1,8 +1,12 @@
 # Whitehat Security Tool privacy policy
 
-**Microsoft Store edition (7.4.21 and later).** This edition runs with the current user's permissions. It does not request administrator access, configure firewall, hosts, DNS or services, or roll back machine-wide startup entries. References below to those features and their backups apply to the standalone edition.
+**Microsoft Store edition.** The dashboard and tray monitor run with the current user's permissions. Starting in 7.5.1, you can choose **Settings → Security log review → Review activity**. If Windows denies read access, you can request administrator approval for a single read. The separate helper asks for confirmation and exits when you dismiss the review. Versions 7.4.21 through 7.5.0 do not request administrator access.
 
-Last updated: 2 October 2026
+The optional review counts up to the 500 newest matching events in the past 24 hours on this PC. It shows totals for remote interactive logons, failed logons and new accounts. Windows filters the records and the review counts event IDs. It does not save, export, transmit or add these totals to alert history. Live monitoring keeps its existing permissions.
+
+The Store edition does not configure firewall, hosts, DNS or services, or roll back machine-wide startup entries. References below to those features and their backups apply to the standalone edition.
+
+Last updated 17 December 2026
 
 Whitehat Security Tool is a local Windows security monitoring utility maintained in the
 memues/Whitehat-Security-Tool GitHub project. It does not require an account and

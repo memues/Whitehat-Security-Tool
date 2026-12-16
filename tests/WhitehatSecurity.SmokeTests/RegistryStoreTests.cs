@@ -25,7 +25,7 @@ internal static class RegistryStoreTests
         });
 
 #if STORE_BUILD
-        run("Store edition refuses administrator operations", () =>
+        run("Store edition refuses general elevation and privileged remediation", () =>
         {
             Equal(5, ElevationHelper.RunSelfElevated(""));
             Equal(5, ElevationHelper.RunElevated(""));

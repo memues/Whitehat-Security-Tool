@@ -18,7 +18,7 @@
     <RootNamespace>WhitehatSecurity</RootNamespace>
     <AssemblyName>WhitehatSecurity</AssemblyName>
     <AssemblyTitle>Whitehat Security Tool</AssemblyTitle>
-    <Version>7.5.0.0</Version>
+    <Version>7.5.1.0</Version>
     <Company>Whitehat Security</Company>
     <Product>Whitehat Security Tool</Product>
     <Description>Real-time Windows security monitoring tool — C# port</Description>
@@ -45,6 +45,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="WhitehatSecurity.SmokeTests" />
     <EmbeddedResource Include="PRIVACY.md" LogicalName="WhitehatSecurity.PrivacyNotice.md" />
     <EmbeddedResource Include="LICENSE" LogicalName="WhitehatSecurity.License.txt" />
     <EmbeddedResource Include="THIRD-PARTY-NOTICES.txt" LogicalName="WhitehatSecurity.ThirdPartyNotices.txt" />

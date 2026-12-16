@@ -354,7 +354,7 @@ public sealed partial class DashboardForm
     private static string SecurityEventsDescription() =>
         Engines.SecurityEventEngine.CanReadSecurityLog()
             ? "Remote logons, failed logins, new accounts"
-            : "Needs elevation or Event Log Readers membership";
+            : "Live alerts need log access. For a one-time check, use Security log review.";
 
     /// <summary>
     /// Keeps a control's right (and optionally bottom) edge a fixed margin

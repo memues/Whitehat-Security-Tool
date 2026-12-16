@@ -2,7 +2,7 @@
 
 Whitehat Security Tool is a real-time Windows monitor built with C#, .NET 8 and WinForms.
 
-- [Microsoft Store](https://apps.microsoft.com/detail/9MTVDV7FSJDS) distributes the packaged edition, which runs with the current user's permissions. Windows manages installation, updates and optional startup.
+- [Microsoft Store](https://apps.microsoft.com/detail/9MTVDV7FSJDS) distributes the packaged edition. Windows manages installation, updates and optional startup. The dashboard and tray monitor run with the current user's permissions.
 - [GitHub Releases](https://github.com/memues/Whitehat-Security-Tool/releases/latest) distributes the standalone x64 executable. Some optional actions in this edition request administrator approval.
 
 Read the [privacy policy](PRIVACY.md), also available offline from the tray menu. See [Store packaging and validation](docs/store-submission.md) for the differences between editions.
@@ -26,6 +26,8 @@ Search the title, message or category, narrow the results by severity and catego
 ### Settings
 
 Search settings by name or description. Press Escape in the search field to bring back the full list. Filtering leaves the switches unchanged.
+
+Version 7.5.1 adds **Security log review → Review activity**. See counts for remote desktop logons, failed logons and new accounts in the last 24 hours. If Windows denies access, you can approve a [one-time read](docs/store-elevation.md) without changing live monitoring or group membership. Store availability depends on Microsoft certification.
 
 ![Searchable settings with grouped notification switches](docs/screenshots/settings.png)
 

@@ -76,5 +76,7 @@
     <!-- Proposed, subject to Microsoft review. Declaring capabilities neither
          grants Store approval nor replaces UAC for privileged user actions. -->
     <rescap:Capability Name="runFullTrust" />
+    <!-- One interactive, read-only Security log review after access denial. -->
+    <rescap:Capability Name="allowElevation" />
   </Capabilities>
 </Package>

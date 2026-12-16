@@ -17,6 +17,44 @@ var failures = new List<string>();
 PackagedDataFolderTests.Run(Run);
 ServiceRecoveryTests.Run(Run);
 
+Run("Security review accepts only its sole fixed command with an elevated token", () =>
+{
+    const string cmd = "--review-security-log";
+    Equal<int?>(null, SecurityLogReview.ValidateCommand([], false));
+    Equal<int?>(null, SecurityLogReview.ValidateCommand(["--silent"], true));
+    Equal<int?>(0, SecurityLogReview.ValidateCommand([cmd], true));
+    Equal<int?>(InstallerExitCodes.ElevationRequired, SecurityLogReview.ValidateCommand([cmd], false));
+    foreach (var argsToReject in new string[][] {
+        [cmd, "--quiet"], ["--silent", cmd], [cmd, "--install"], [cmd, cmd],
+        [cmd + "=value"], [cmd.ToUpperInvariant()], [cmd, "C:\\output.txt"] })
+        Equal<int?>(InstallerExitCodes.InvalidParameter, SecurityLogReview.ValidateCommand(argsToReject, true));
+});
+
+Run("Security review offers UAC only for unelevated access denial", () =>
+{
+    foreach (var denied in new Exception[] { new UnauthorizedAccessException(), new System.ComponentModel.Win32Exception(5) })
+    {
+        Equal(true, SecurityLogReview.MayRequestApproval(denied, false));
+        Equal(false, SecurityLogReview.MayRequestApproval(denied, true));
+    }
+    foreach (var other in new Exception[] { new TimeoutException(), new InvalidDataException(),
+        new System.ComponentModel.Win32Exception(InstallerExitCodes.Cancelled), new OperationCanceledException() })
+        Equal(false, SecurityLogReview.MayRequestApproval(other, false));
+});
+
+Run("Security review counts only known IDs and stops after 500 matches", () =>
+{
+    var ids = new Queue<int>([4624, 4625, 4720, 4625]);
+    Equal(new SecurityLogSummary(1, 2, 1, false),
+        SecurityLogSummary.Count(() => ids.TryDequeue(out int id) ? id : null));
+    Equal(new SecurityLogSummary(0, 0, 0, false), SecurityLogSummary.Count(() => null));
+    Throws(() => SecurityLogSummary.Count(() => 9999));
+    int reads = 0;
+    var full = SecurityLogSummary.Count(() => ++reads <= 500 ? 4625 : throw new InvalidOperationException());
+    Equal(new SecurityLogSummary(0, 500, 0, true), full);
+    Contains("newest 500", SecurityLogReview.Describe(full));
+});
+
 Run("Unpackaged smoke host retains the EXE lifecycle identity", () =>
 {
     Equal(false, PackageRuntime.IsPackaged);
@@ -1349,7 +1387,12 @@ Run("Dashboard filters preserve preferences and recent alerts open the selected 
 #endif
             var original = switches.ToDictionary(pair => pair.Key, pair => pair.Value.Checked);
             var settings = (TextBox)form.Controls.Find("SettingsSearch", true).Single();
+            var review = (Button)form.Controls.Find("ReviewSecurityLog", true).Single();
+            settings.Text = "Security log review";
+            Equal(true, review.Visible);
+            Equal("Review activity", review.Text);
             settings.Text = "FIRMWARE";
+            Equal(false, review.Visible);
             Equal("Firmware", switches.Single(pair => pair.Value.Visible).Key);
             InvokePrivate(settings, "OnKeyDown", new KeyEventArgs(Keys.Escape));
             Equal("", settings.Text);

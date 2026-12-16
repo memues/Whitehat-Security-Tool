@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Application entry point. Three modes:
+// Application entry point:
 //
 //   WhitehatSecurity.exe                normal run (tray + dashboard)
 //   WhitehatSecurity.exe --silent       normal run, no dashboard auto-open
+//   WhitehatSecurity.exe --review-security-log  one confirmed read, then exit
 //   WhitehatSecurity.exe --install      copy self to Program Files, register
 //                                       in Add/Remove Programs, exit
 //   WhitehatSecurity.exe --uninstall    remove install dir / shortcuts /
@@ -71,6 +72,15 @@ internal static class Program
 
     private static int MainCore(string[] args)
     {
+        // The read-only review must never open a data folder, load user settings,
+        // register startup, signal the dashboard or share the monitor's lifetime.
+        if (SecurityLogReview.ValidateCommand(args, Installer.IsElevated()) is int review)
+        {
+            if (review != 0) return review;
+            ApplicationConfiguration.Initialize();
+            return SecurityLogReview.RunElevated();
+        }
+
         // ── Mode dispatch ───────────────────────────────────────────────
         bool silent    = HasFlag(args, "--silent",    "-Silent");
         bool install   = HasFlag(args, "--install",   "-Install");

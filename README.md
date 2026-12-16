@@ -13,6 +13,13 @@ The screenshots use sample data in the Store build. The interface is in English.
 
 ### Overview
 
+In 7.6.2, the TPM indicator can show **On** for TPM 2.0 when Windows
+restricts access to the WMI provider. Whitehat reads the storage and
+endorsement hierarchy flags through Windows TPM Base Services with the
+current account. If the check is inconclusive, Whitehat tries WMI.
+**Unknown** means the app could not determine the state. This indicator
+does not verify attestation or diagnose tampering.
+
 Select any of the four counters with the mouse or keyboard. **Total alerts** opens the complete history. **App uptime** shows session details, opens the console or lets you exit Whitehat after confirmation. Double-click a recent alert or press Enter to open its details.
 
 ![Overview with live counters, security checks and recent alerts](docs/screenshots/status.png)

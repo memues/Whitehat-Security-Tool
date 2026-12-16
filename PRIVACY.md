@@ -1,6 +1,8 @@
 # Whitehat Security Tool privacy policy
 
-**Microsoft Store edition.** The dashboard and tray monitor run with the current user's permissions. Version 7.6.1 offers optional administrator actions for a single TCP disconnect, creating or removing an application-specific TCP block and a one-time Security log review. A separate copy of the application handles each approved request and exits afterwards. Versions 7.4.21 through 7.5.0 do not request administrator access.
+**Microsoft Store edition.** The dashboard and tray monitor run with the current user's permissions. Version 7.6.2 offers optional administrator actions for a single TCP disconnect, creating or removing an application-specific TCP block and a one-time Security log review. A separate copy of the application handles each approved request and exits afterwards. Versions 7.4.21 through 7.5.0 do not request administrator access.
+
+**TPM indicator.** Whitehat checks whether TPM 2.0 storage and endorsement are enabled. It reads status locally using Windows TPM Base Services or WMI. This check does not read your keys or send TPM information to a server.
 
 **Connections and Processes.** These views read local Windows process names, paths, IDs, start times, memory use, session and owner information, and TCP addresses, ports and connection states. The lists and search filters stay in memory. If you choose Disconnect, Whitehat passes the selected PID, start time and both endpoints to its own local helper as command-line arguments. Windows or other local auditing software may record command lines. After confirmation, Windows closes that one eligible IPv4 TCP connection. The application may reconnect. No firewall rule is added. End process requires confirmation, uses your existing rights and can discard unsaved work.
 

@@ -18,6 +18,35 @@ PackagedDataFolderTests.Run(Run);
 ServiceRecoveryTests.Run(Run);
 ActivityTests.Run(Run);
 
+Run("TPM 2.0 status requires a valid live response with both hierarchies enabled", () =>
+{
+    var reply = Convert.FromHexString("80010000001B00000000010000000600000001000002018000000F");
+    Equal(true, Tpm2Status.HasEnabledHierarchies(reply));
+    reply[10] = 0;
+    reply[26] = 6;
+    Equal(true, Tpm2Status.HasEnabledHierarchies(reply));
+    foreach (byte flags in new byte[] { 0, 1, 2, 4, 9 })
+    {
+        reply[26] = flags;
+        Equal(false, Tpm2Status.HasEnabledHierarchies(reply));
+    }
+});
+
+Run("TPM 2.0 status rejects malformed replies, errors and unrelated properties", () =>
+{
+    var reply = Convert.FromHexString("80010000001B00000000010000000600000001000002018000000F");
+    for (int n = 0; n < reply.Length; ++n)
+        Equal(false, Tpm2Status.HasEnabledHierarchies(reply.AsSpan(0, n)));
+    Equal(false, Tpm2Status.HasEnabledHierarchies([..reply, 0]));
+    Equal(false, Tpm2Status.HasEnabledHierarchies(Convert.FromHexString("80010000000A00000101")));
+    for (int i = 0; i < 23; ++i)
+    {
+        var invalid = (byte[])reply.Clone();
+        invalid[i] ^= 0x40;
+        Equal(false, Tpm2Status.HasEnabledHierarchies(invalid));
+    }
+});
+
 Run("Security review accepts only its sole fixed command with an elevated token", () =>
 {
     const string cmd = "--review-security-log";

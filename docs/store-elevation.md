@@ -1,4 +1,4 @@
-# Whitehat Security Tool 7.6.1 — Microsoft Store review
+# Whitehat Security Tool 7.6.2 — Microsoft Store review
 
 This guide covers the x64 MSIX for **Whitehat Security Tool**, published by
 **omni.apps** under Store ID `9MTVDV7FSJDS`. The dashboard and tray monitor
@@ -16,6 +16,16 @@ Each elevation request uses a separate instance of the packaged executable for o
 operation. Neither helper starts monitoring or grants new rights to the
 dashboard. The Store build excludes the standalone edition's administrator
 actions for broad firewall settings, hosts, DNS and service changes.
+
+## Check the TPM indicator without elevation
+
+Open **Overview** as a standard user. On a TPM 2.0 device with the storage
+and endorsement hierarchies enabled, the indicator can show **On** even
+if Windows restricts WMI access. The [read-only TPM query](../src/Core/Tpm2Status.cs)
+uses Windows TPM Base Services to read one public capability. It requests
+no keys, changes no TPM settings and requires no approval prompt. The
+[dashboard probe](../src/Core/SecurityPosture.cs) retains the WMI path for
+older TPMs, elevated processes and inconclusive responses.
 
 ## Disconnect one TCP connection
 
@@ -182,8 +192,8 @@ quarantines you no longer need. Retain the data folder for recovery.
 - [Settings entry point](../src/Ui/DashboardForm.Settings.cs) and [Store restrictions](../src/Core/PackageRuntime.cs)
 - [Package build script](../scripts/Build-MsixPackage.ps1) and [regression tests](../tests/WhitehatSecurity.SmokeTests)
 
-Use the [7.6.1 source tree](https://github.com/memues/Whitehat-Security-Tool/tree/v7.6.1)
-and [SHA256SUMS.txt](https://github.com/memues/Whitehat-Security-Tool/releases/download/v7.6.1/SHA256SUMS.txt)
+Use the [7.6.2 source tree](https://github.com/memues/Whitehat-Security-Tool/tree/v7.6.2)
+and [SHA256SUMS.txt](https://github.com/memues/Whitehat-Security-Tool/releases/download/v7.6.2/SHA256SUMS.txt)
 for this release. Compare each digest with the exact file named in the list.
 The uploaded MSIX is hashed before Microsoft signing. A Store-signed package
 can have a different digest. The standalone GitHub executable is a separate

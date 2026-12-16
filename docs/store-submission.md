@@ -1,6 +1,6 @@
 # Microsoft Store preparation
 
-## Current package configuration for 7.6.1.0
+## Current package configuration for 7.6.2.0
 
 The MSIX edition uses the existing Whitehat Security Tool Store identity
 (9MTVDV7FSJDS). The dashboard retains medium integrity and GDI display
@@ -11,6 +11,8 @@ established IPv4 TCP connection, with a separate choice to create or remove
 a path-specific outbound block for one remote IP. Process termination and
 recoverable file quarantine use existing permissions.
 Windows manages installation and startup.
+The TPM 2.0 indicator uses a read-only capability query under the current
+account. It needs no new package capabilities or administrator approval.
 The standalone executable has its own installer and additional actions that
 require administrator approval.
 

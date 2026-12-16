@@ -18,7 +18,7 @@
     <RootNamespace>WhitehatSecurity</RootNamespace>
     <AssemblyName>WhitehatSecurity</AssemblyName>
     <AssemblyTitle>Whitehat Security Tool</AssemblyTitle>
-    <Version>7.6.1.0</Version>
+    <Version>7.6.2.0</Version>
     <Company>Whitehat Security</Company>
     <Product>Whitehat Security Tool</Product>
     <Description>Real-time Windows security monitoring tool — C# port</Description>

@@ -162,6 +162,16 @@ public static class SecurityPosture
     // ----------------------------------------------------------------------
     public static PostureState Tpm()
     {
+        // MicrosoftTpm commonly denies standard users. Try the public,
+        // read-only TPM 2.0 capability first in that case. Retain WMI for
+        // administrators, older TPMs and inconclusive results.
+        try
+        {
+            if (!Installer.IsElevated() && Tpm2Status.HasEnabledHierarchies())
+                return PostureState.Good;
+        }
+        catch { /* TBS not available; use the original WMI probe. */ }
+
         try
         {
             using var searcher = new ManagementObjectSearcher(

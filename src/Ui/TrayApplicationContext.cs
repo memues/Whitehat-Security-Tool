@@ -228,7 +228,7 @@ public sealed class TrayApplicationContext : ApplicationContext
     /// previous code leaked the GDI handle every time it ran because
     /// Icon.FromHandle does not release the underlying icon).
     /// </summary>
-    private static readonly Icon ShieldIcon = BuildShieldIcon();
+    internal static readonly Icon ShieldIcon = BuildShieldIcon();
 
     private static Icon BuildShieldIcon()
     {

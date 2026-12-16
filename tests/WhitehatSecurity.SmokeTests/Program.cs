@@ -1315,9 +1315,91 @@ Run("Alerts response controls fit the minimum dashboard size", () =>
     });
 });
 
+Run("Dashboard filters preserve preferences and recent alerts open the selected finding", () =>
+{
+    RunSta(() =>
+    {
+        var temp = Directory.CreateTempSubdirectory("whs-dashboard-");
+        try
+        {
+            var config = NotifyConfig.Defaults();
+            var path = Path.Combine(temp.FullName, "settings.json");
+            var logger = new Logger(temp.FullName);
+            using var host = new MonitorHost(config, logger, TimeSpan.FromMinutes(1));
+            var sink = new DashboardSink();
+            var target = new Alert(DateTime.Now, "Firmware", "First finding", "Baseline", AlertSeverity.Info);
+            var driver = new Alert(target.Timestamp.AddSeconds(1), "Driver", "Load", "Shared text", AlertSeverity.High);
+            var process = new Alert(target.Timestamp.AddSeconds(2), "Process", "Start", "Shared text", AlertSeverity.Med);
+            sink.Seed([target, driver, process]);
+            using var form = new DashboardForm(config, logger, sink, new ConsoleSink(), path, host)
+            {
+                ShowInTaskbar = false, Opacity = 0.01,
+            };
+            form.OpenTab("Settings");
+            form.Show();
+            Application.DoEvents();
+
+            var switches = GetPrivateField<Dictionary<string, CheckBox>>(form, "_settingsCheckboxes");
+#if STORE_BUILD
+            Equal(15, switches.Count);
+            Equal(false, switches.Keys.Any(key => key.StartsWith("FW_", StringComparison.Ordinal)
+                || key.StartsWith("PF_", StringComparison.Ordinal) || key.StartsWith("DNS_", StringComparison.Ordinal)));
+#else
+            Equal(26, switches.Count);
+#endif
+            var original = switches.ToDictionary(pair => pair.Key, pair => pair.Value.Checked);
+            var settings = (TextBox)form.Controls.Find("SettingsSearch", true).Single();
+            settings.Text = "FIRMWARE";
+            Equal("Firmware", switches.Single(pair => pair.Value.Visible).Key);
+            InvokePrivate(settings, "OnKeyDown", new KeyEventArgs(Keys.Escape));
+            Equal("", settings.Text);
+            foreach (var (key, value) in original)
+            {
+                Equal(true, switches[key].Visible);
+                Equal(value, switches[key].Checked);
+            }
+            Equal(false, File.Exists(path));
+
+            form.OpenTab("Alerts");
+            var history = GetPrivateField<ListView>(form, "_alertsList");
+            var search = GetPrivateField<TextBox>(form, "_alertSearch");
+            var severity = GetPrivateField<ComboBox>(form, "_alertSeverityFilter");
+            var category = GetPrivateField<ComboBox>(form, "_alertCategoryFilter");
+            Equal(3, history.Items.Count);
+            search.Text = "shared";
+            Equal(2, history.Items.Count);
+            severity.SelectedItem = "High";
+            Equal(1, history.Items.Count);
+            Equal(driver, history.Items[0].Tag);
+            category.SelectedItem = "Process";
+            Equal(0, history.Items.Count);
+            severity.SelectedItem = "Med";
+            Equal(1, history.Items.Count);
+            Equal(process, history.Items[0].Tag);
+
+            // The oldest recent finding is excluded by all three filters.
+            form.OpenTab("Status");
+            var recent = GetPrivateField<ListView>(form, "_recentList");
+            recent.Items[2].Selected = true;
+            InvokePrivate(recent, "OnItemActivate", EventArgs.Empty);
+            Application.DoEvents();
+            Equal(true, history.Visible);
+            Equal("", search.Text);
+            Equal(0, severity.SelectedIndex);
+            Equal(0, category.SelectedIndex);
+            Equal(3, history.Items.Count);
+            Equal(1, history.SelectedItems.Count);
+            Equal(target, history.SelectedItems[0].Tag);
+            Equal(target, GetPrivateField<Alert>(form, "_selectedAlert"));
+            form.Close();
+        }
+        finally { temp.Delete(recursive: true); }
+    });
+});
+
 Run("Every page lays out cleanly at every window size", () =>
 {
-    // Walks every control on every page at four window sizes and fails on
+    // Walks every control on every page at five window sizes and fails on
     // anything that leaves its parent, sits on top of a sibling, or clips
     // its own caption. This found the alerts list running ~450px past the
     // bottom of its page, the AI results list more than twice the page
@@ -1333,7 +1415,7 @@ Run("Every page lays out cleanly at every window size", () =>
         {
             var logger = new Logger(directory);
             var config = NotifyConfig.Defaults();
-                var sink = new DashboardSink();
+            var sink = new DashboardSink();
             var console = new ConsoleSink();
             using var host = new MonitorHost(
                 config, logger, TimeSpan.FromMinutes(10));
@@ -1342,6 +1424,7 @@ Run("Every page lays out cleanly at every window size", () =>
                      {
                          new System.Drawing.Size(0, 0),   // MinimumSize
                          new System.Drawing.Size(960, 600),
+                         new System.Drawing.Size(1093, 566), // 1366x768 at 125% scaling
                          new System.Drawing.Size(1280, 800),
                          new System.Drawing.Size(1920, 1080),
                      })
@@ -1353,6 +1436,8 @@ Run("Every page lays out cleanly at every window size", () =>
                     ShowInTaskbar = false,
                     Opacity = 0.01,
                 };
+                if (size.Height == 566)
+                    form.MinimumSize = new System.Drawing.Size(form.MinimumSize.Width, size.Height);
                 form.Size = size.IsEmpty ? form.MinimumSize : size;
                 form.Show();
                 Application.DoEvents();

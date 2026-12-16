@@ -1,34 +1,39 @@
 # Whitehat Security Tool
 
-A real-time Windows security monitoring tool written in C# / .NET 8 / WinForms. Compiles to a single self-contained `.exe`.
+Whitehat Security Tool is a real-time Windows monitor built with C#, .NET 8 and WinForms.
 
-Read the [privacy policy](PRIVACY.md), also available offline from the tray menu.
-For the separate Microsoft Store build, signing prerequisites, and validation,
-see [Store submission](docs/store-submission.md). An ordinary GitHub build is
-not a signed Store candidate. The Store build leaves DNS encryption to Windows
-Settings and cannot disable Windows Firewall profiles.
-Its registry rollback applies to Run/RunOnce startup entries; other Windows
-security settings remain observable and are managed through Windows controls.
+- [Microsoft Store](https://apps.microsoft.com/detail/9MTVDV7FSJDS) distributes the packaged edition, which runs with the current user's permissions. Windows manages installation, updates and optional startup.
+- [GitHub Releases](https://github.com/memues/Whitehat-Security-Tool/releases/latest) distributes the standalone x64 executable. Some optional actions in this edition request administrator approval.
 
-## Screenshots
+Read the [privacy policy](PRIVACY.md), also available offline from the tray menu. See [Store packaging and validation](docs/store-submission.md) for the differences between editions.
 
-### Live Monitoring Status
+## Dashboard in 7.5
 
-Alert counter, connection and process counts, uptime, and a security-posture row covering Defender, Firewall, UAC, RDP, Secure Boot, TPM, HVCI and BitLocker.
+The screenshots use sample data in the Store build. The interface is in English.
 
-![Live monitoring status page](docs/screenshots/status.png)
+### Overview
 
-### Alert History
+Check whether monitoring is active, review live counters and see the last refresh of eight Windows security checks. Double-click a recent alert or press Enter to open its details.
 
-Every finding with severity, category and message, searchable and filterable, exportable to CSV or JSON. Selecting a row opens the detail pane, whose action strip offers exactly the responses that apply to that finding — here a connection alert offers Inspect Finding, Kill PID, IP Lookup, Block IP, Copy Row and Copy Message. Alerts already dealt with are marked `[MITIGATED]`. History is written to disk, so it survives restarts.
+![Overview with live counters, security checks and recent alerts](docs/screenshots/status.png)
 
-![Alert history page with the response action buttons](docs/screenshots/alerts.png)
+### Alert history
 
-### Behavioural Scan
+Search the title, message or category, narrow the results by severity and category, and export matching alerts to CSV or JSON. Select a finding for its full message and available actions. History survives restarts.
 
-On-demand heuristic scan across three behavioural engines: hidden processes, executable private (RWX) memory, and loaded drivers matching known bring-your-own-vulnerable-driver names. This does not use a machine-learning model and findings require investigation.
+![Alert filters and selected connection details](docs/screenshots/alerts.png)
 
-![Behavioural scan page from an earlier release, before its label was corrected](docs/screenshots/ai-threats.png)
+### Settings
+
+Search settings by name or description. Press Escape in the search field to bring back the full list. Filtering leaves the switches unchanged.
+
+![Searchable settings with grouped notification switches](docs/screenshots/settings.png)
+
+### Behavioural scan
+
+Start or cancel a scan for hidden processes, executable private memory and drivers with known vulnerable names. Review each finding before acting.
+
+![Behavioural scan ready to start](docs/screenshots/ai-threats.png)
 
 This repository previously also contained a PowerShell implementation (`SecurityMonitor.ps1`) plus an experimental C kernel driver. Both have been removed — only the C# version remains. The C# version avoids PowerShell-specific AMSI heuristics that the script implementation triggered because of its plaintext attack-tool name lists, hidden-window plus execution-policy-bypass combination, and download-cradle install pattern.
 
@@ -45,7 +50,7 @@ A compiled `.exe` reduces those script-specific triggers; endpoint security prod
 
 ## Build
 
-Requires the **.NET 8 SDK** (https://dotnet.microsoft.com/download — `winget install Microsoft.DotNet.SDK.8`).
+Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) version pinned in [global.json](global.json).
 
 ```pwsh
 dotnet build -c Release
@@ -65,7 +70,7 @@ Run the Windows smoke-test harness:
 dotnet run --project tests\WhitehatSecurity.SmokeTests -c Release
 ```
 
-## Install / Uninstall
+## Standalone installation and removal
 
 The `.exe` is its own installer. Just download `WhitehatSecurity.exe` from the latest release and double-click it:
 
@@ -130,14 +135,20 @@ CLI flags:
         ├── TrayApplicationContext.cs
         ├── DashboardForm.cs
         ├── DashboardForm.Designer.cs
+        ├── DashboardForm.Alerts.cs
+        ├── DashboardForm.Settings.cs
+        ├── DashboardForm.Tools.cs
+        ├── DashboardList.cs
+        ├── Theme.cs
+        ├── WindowFit.cs
         └── ToastNotifier.cs
 ```
 
-## Features
+## Standalone features
 
 | Feature                                              | Status |
 |------------------------------------------------------|:------:|
-| Six-page sidebar dashboard (Status / Alerts / Behavioural Scan / Settings / Logs / Console) | ✓ |
+| Six-page sidebar dashboard (Overview / Alerts / Behavioural scan / Settings / Log files / Console) | ✓ |
 | Self-installing single .exe (Apps & Features integration) | ✓ |
 | Optional auto-start at logon via HKLM Run key (`--silent`) | ✓ |
 | Desktop + Start Menu shortcuts on install            | ✓ |
@@ -162,13 +173,13 @@ CLI flags:
 | **`Connection` notification opt-in by default**      | ✓ |
 | Per-day rolling log files                            | ✓ |
 | Single-instance activation (shortcuts reopen the running dashboard) | ✓ |
-| Status page **live** posture row (Defender / Firewall / UAC / RDP / SecureBoot / TPM / HVCI / BitLocker) | ✓ |
+| Overview **live** security checks (Defender / Firewall / UAC / RDP / SecureBoot / TPM / HVCI / BitLocker) | ✓ |
 | Alerts page search + severity & category filters     | ✓ |
 | Alert history persisted across restarts              | ✓ — replayed into the Alerts page at startup from `alert-history.jsonl`, remediation payloads included |
 | 13 alert categories, each with its own settings toggle | ✓ |
 | TCP monitoring across IPv4 **and** IPv6              | ✓ — a dual-stack socket bound to `::` appears only in the IPv6 table, so IPv4-only enumeration missed most listeners |
 | Every alert action available as a button, not only on right-click | ✓ — the detail strip wraps, so the buttons stay inside the panel at any window size |
-| Layout regression test across four window sizes      | ✓ — fails the build on any control that overflows its parent, overlaps a sibling, or clips its text |
+| Layout regression test across five window size cases      | ✓ — fails the build on any control that overflows its parent, overlaps a sibling, or clips its text |
 | Alerts page export to CSV / JSON                     | ✓ |
 | Alerts page sortable column headers                  | ✓ |
 | Category-aware alert investigation and response      | ✓ |
@@ -188,7 +199,7 @@ CLI flags:
 | ETW provider listener                                | TODO |
 | WinRT toast (vs legacy balloons)                     | TODO |
 | Sidebar collapse animation                           | TODO |
-| Live charts on Status page                           | TODO |
+| Live charts on Overview                           | TODO |
 
 The TODO items are documented in the source so adding them later does not require changes to the `IMonitorEngine` contract or the dispatcher.
 

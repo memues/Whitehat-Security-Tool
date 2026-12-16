@@ -1,80 +1,146 @@
 // SPDX-License-Identifier: MIT
-// Centralised dark-theme constants. Every ARGB value here is a 1:1 copy of
-// the colors used in SecurityMonitor.ps1's dashboard (~lines 1430-2000 and
-// 3300-4750). Keep them in sync if you ever tweak the visual identity.
-
-using System.Drawing;
+using System.Drawing.Drawing2D;
 
 namespace WhitehatSecurity.Ui;
 
 internal static class Theme
 {
-    // Background scale --------------------------------------------------------
-    public static readonly Color Bg          = Color.FromArgb(18,  18,  28);  // main form bg
-    public static readonly Color Sidebar     = Color.FromArgb(24,  24,  38);  // left rail
-    public static readonly Color Card        = Color.FromArgb(30,  30,  48);  // cards / panels
-    public static readonly Color CardHover   = Color.FromArgb(42,  42,  62);  // card hover state
-    public static readonly Color BtnHover    = Color.FromArgb(40,  40,  65);  // button hover
+    public static readonly Color Bg         = Color.FromArgb(13, 19, 29);
+    public static readonly Color Sidebar    = Color.FromArgb(17, 25, 37);
+    public static readonly Color Card       = Color.FromArgb(23, 33, 48);
+    public static readonly Color Border     = Color.FromArgb(40, 54, 72);
+    public static readonly Color CardHover  = Color.FromArgb(31, 45, 63);
+    public static readonly Color BtnHover   = Color.FromArgb(38, 53, 73);
+    public static readonly Color TextMain   = Color.FromArgb(241, 246, 252);
+    public static readonly Color BodyText   = Color.FromArgb(202, 213, 228);
+    public static readonly Color TextDim    = Color.FromArgb(156, 173, 195);
+    public static readonly Color Accent     = Color.FromArgb(91, 225, 195);
+    public static readonly Color OnAccent   = Color.FromArgb(7, 37, 36);
+    public static readonly Color AccentDim  = Color.FromArgb(24, 59, 61);
+    public static readonly Color AccentBlue = Color.FromArgb(130, 184, 255);
+    public static readonly Color Purple     = Color.FromArgb(184, 163, 255);
+    public static readonly Color Green      = Accent;
+    public static readonly Color Red        = Color.FromArgb(255, 129, 139);
+    public static readonly Color Orange     = Color.FromArgb(255, 185, 109);
+    public static readonly Color Yellow     = Color.FromArgb(248, 211, 130);
+    public static readonly Color SevCrit    = Red;
+    public static readonly Color SevHigh    = Orange;
+    public static readonly Color SevMed     = AccentBlue;
+    public static readonly Color SevInfo    = TextDim;
+    public static readonly Color ListHeaderBg = Color.FromArgb(29, 42, 60);
+    public static readonly Color ListHeaderFg = BodyText;
+    public static readonly Color ListSelBg    = Color.FromArgb(32, 65, 78);
+    public static readonly Color Separator    = Border;
+    public static readonly Color ConsoleBg    = Color.FromArgb(10, 15, 23);
+    public static readonly Color ConsoleText  = BodyText;
+    public static readonly Color PostureGood  = Green;
+    public static readonly Color PostureBad   = Orange;
+    public static readonly Color PostureNa    = TextDim;
 
-    // Text scale --------------------------------------------------------------
-    public static readonly Color TextMain    = Color.White;
-    public static readonly Color TextDim     = Color.FromArgb(140, 140, 160);
-    public static readonly Color BodyText    = Color.FromArgb(180, 180, 200);
-
-    // Accents -----------------------------------------------------------------
-    public static readonly Color Accent      = Color.FromArgb(0,   150, 255); // primary cyan
-    public static readonly Color AccentDim   = Color.FromArgb(0,   90,  160);
-    public static readonly Color AccentBlue  = Color.FromArgb(100, 160, 255); // listview header text
-    public static readonly Color Purple      = Color.FromArgb(180, 120, 255); // AI threats accent
-
-    // Status -----------------------------------------------------------------
-    public static readonly Color Green       = Color.FromArgb(0,   200, 100);
-    public static readonly Color Red         = Color.FromArgb(220, 50,  60);
-    public static readonly Color Orange      = Color.FromArgb(255, 160, 40);
-    public static readonly Color Yellow      = Color.FromArgb(255, 220, 100);
-
-    // Severity colors (used in alert lists / detail panels) ------------------
-    public static readonly Color SevCrit     = Color.FromArgb(255, 80,  90);
-    public static readonly Color SevHigh     = Color.FromArgb(255, 170, 80);
-    public static readonly Color SevMed      = Color.FromArgb(120, 190, 255);
-    public static readonly Color SevInfo     = Color.FromArgb(140, 140, 160);
-
-    // ListView painting colors -----------------------------------------------
-    public static readonly Color ListHeaderBg = Color.FromArgb(22, 22, 36);
-    public static readonly Color ListHeaderFg = Color.FromArgb(100, 160, 255);
-    public static readonly Color ListSelBg    = Color.FromArgb(20, 60, 110);
-    public static readonly Color RowBg1       = Color.FromArgb(26, 26, 42);
-    public static readonly Color RowBg2       = Color.FromArgb(32, 32, 50);
-    public static readonly Color Separator    = Color.FromArgb(40, 40, 60);
-
-    // Console panel ----------------------------------------------------------
-    public static readonly Color ConsoleBg    = Color.FromArgb(12, 12, 20);
-    public static readonly Color ConsoleText  = Color.FromArgb(200, 200, 220);
-
-    // Posture indicator dot colors -------------------------------------------
-    public static readonly Color PostureGood  = Color.FromArgb(0, 200, 100);
-    public static readonly Color PostureBad   = Color.FromArgb(220, 50, 60);
-    public static readonly Color PostureNa    = Color.FromArgb(80, 80, 80);
-
-    // Fonts ------------------------------------------------------------------
     public static Font Body(float size = 9.5f, FontStyle style = FontStyle.Regular)
         => new("Segoe UI", size, style);
-
+    public static Font Semibold(float size = 9.5f) => new("Segoe UI Semibold", size);
     public static Font Mono(float size = 9f, FontStyle style = FontStyle.Regular)
         => new("Consolas", size, style);
+    public static Font PageTitle() => Semibold(20);
+    public static Font SectionTitle() => Semibold(12);
+    public static Font CardLabel() => Semibold(9.5f);
+    public static Font CardValue() => Semibold(22);
+    public static Font NavBtn() => Semibold(10.5f);
 
-    public static Font PageTitle()      => new("Segoe UI", 15, FontStyle.Bold);
-    public static Font SectionTitle()   => new("Segoe UI", 11, FontStyle.Bold);
-    public static Font CardLabel()      => new("Segoe UI", 7.5f, FontStyle.Bold);
-    public static Font CardValue()      => new("Segoe UI", 22, FontStyle.Bold);
-    public static Font NavBtn()         => new("Segoe UI", 10, FontStyle.Bold);
+    // Use the Windows glyph set, including the matching Windows 10 fallback.
+    public static Font Symbol(float size) =>
+        new(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
+            ? "Segoe Fluent Icons" : "Segoe MDL2 Assets", size);
 
-    // Color helper for alert severity ----------------------------------------
+    public static Label Icon(string glyph, Color color, float size = 14f) => new()
+    {
+        Text = glyph, Font = Symbol(size), AutoSize = true, ForeColor = color,
+        AccessibleRole = AccessibleRole.None, UseMnemonic = false,
+    };
+
+    public static void StyleButton(Button button, bool primary = false)
+    {
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = 0;
+        button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(128, 238, 213) : Color.FromArgb(50, 69, 92);
+        button.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(67, 200, 179) : ListSelBg;
+        button.BackColor = primary ? Accent : BtnHover;
+        button.ForeColor = primary ? OnAccent : TextMain;
+        button.Font = Semibold(9.5f);
+        button.Cursor = Cursors.Hand;
+    }
+
+    public static SurfacePanel SearchBox(TextBox input, string placeholder)
+    {
+        var panel = new SurfacePanel { Size = new Size(220, 34), Radius = 7 };
+        var icon = Icon("\uE721", TextDim, 11);
+        icon.Location = new Point(8, 9);
+        input.AccessibleName = placeholder;
+        input.PlaceholderText = placeholder;
+        input.BackColor = Card;
+        input.ForeColor = TextMain;
+        input.Font = Body();
+        input.BorderStyle = BorderStyle.None;
+        input.SetBounds(34, 8, panel.Width - 44, 18);
+        input.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+        input.GotFocus += (_, _) => panel.Outline = Accent;
+        input.LostFocus += (_, _) => panel.Outline = Border;
+        icon.Click += (_, _) => input.Focus();
+        panel.Click += (_, _) => input.Focus();
+        panel.Controls.AddRange([icon, input]);
+        return panel;
+    }
+
     public static Color SeverityColor(Core.AlertSeverity sev) => sev switch
     {
         Core.AlertSeverity.Crit => SevCrit,
         Core.AlertSeverity.High => SevHigh,
         Core.AlertSeverity.Med  => SevMed,
+        Core.AlertSeverity.Low  => Purple,
         _                       => SevInfo,
     };
+
+    public static GraphicsPath Rounded(Rectangle rect, int radius)
+    {
+        var path = new GraphicsPath();
+        int d = Math.Min(radius * 2, Math.Min(rect.Width, rect.Height));
+        if (d <= 1) { path.AddRectangle(rect); return path; }
+        path.AddArc(rect.Left, rect.Top, d, d, 180, 90);
+        path.AddArc(rect.Right - d, rect.Top, d, d, 270, 90);
+        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+        path.AddArc(rect.Left, rect.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+}
+
+internal sealed class SurfacePanel : Panel
+{
+    private Color _outline = Theme.Border;
+    public Color Outline
+    {
+        get => _outline;
+        set { _outline = value; Invalidate(); }
+    }
+    public int Radius { get; set; } = 10;
+
+    public SurfacePanel()
+    {
+        BackColor = Theme.Card;
+        DoubleBuffered = true;
+        ResizeRedraw = true;
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        e.Graphics.Clear(Parent?.BackColor ?? Theme.Bg);
+        if (Width < 2 || Height < 2) return;
+        using var shape = Theme.Rounded(new Rectangle(0, 0, Width - 1, Height - 1), Radius);
+        using var fill = new SolidBrush(BackColor);
+        using var line = new Pen(Outline);
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        e.Graphics.FillPath(fill, shape);
+        e.Graphics.DrawPath(line, shape);
+    }
 }

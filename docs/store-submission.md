@@ -1,19 +1,17 @@
 # Microsoft Store preparation
 
-Whitehat Security Tool is a WinForms desktop security monitor with explicit
-administrator actions. The repository now contains **MSIX development packaging
-and package-aware runtime behavior**, alongside the existing standalone EXE
-installer route. Supported response functions remain part of the product.
-The normal build remains available for direct distribution. Both Store packaging
-scripts compile with `StoreBuild=true` and retain the documented restrictions.
+## Current package configuration for 7.5.0.0
 
-Version 7.4.20 is **not certified or published**. A certification rejection under
-policy **10.6.3**, concerning `allowElevation`, was observed on 5 October 2026.
-On 6 October, the unchanged package was resubmitted with an expanded
-justification. Partner Center now shows **In certification**, with Submission
-complete and Pre-processing in progress; Publishing has not started. Capability/account
-approval and the remaining runtime validation are unresolved. Neither packaging
-script submits a product, and the local readiness attestation check has not passed.
+The MSIX edition uses the existing Whitehat Security Tool Store identity
+(9MTVDV7FSJDS). It keeps the standard-user execution model and GDI display
+scaling of 7.4.22.0. Its only restricted capability is `runFullTrust`.
+It does not request elevation. Windows manages installation and startup.
+The standalone executable has its own installer and additional actions that
+require administrator approval.
+
+The dated submission and validation notes below refer to earlier packages.
+Earlier tests, approvals and review attestations do not apply to a new package.
+Neither packaging script submits a product to Partner Center.
 
 ## Display-scaling fix — 7.4.22, 5 December 2026
 

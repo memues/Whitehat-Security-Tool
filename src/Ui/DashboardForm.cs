@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Main dashboard window — full sidebar + 6-page layout that mirrors the
-// PowerShell SecurityMonitor.ps1 dashboard one-for-one. The Designer file
-// builds the static layout; this code-behind file handles the dynamic bits:
-// alert receive, settings persistence, button handlers.
-
+// Runtime state and event handlers for the dashboard pages.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -37,8 +33,8 @@ public sealed partial class DashboardForm : Form
     private readonly MonitorHost   _host;
 
     // Static layout pieces from the Designer file --------------------------
-    private readonly ListView _alertsList   = new();
-    private readonly Panel    _alertDetail  = new();
+    private readonly DashboardList _alertsList   = new();
+    private readonly Panel    _alertDetail  = new SurfacePanel();
     private readonly Label    _alertDetailTitle = new();
     private readonly TextBox  _alertDetailBody  = new();
     private readonly Button   _btnIpLookup     = new();
@@ -57,8 +53,8 @@ public sealed partial class DashboardForm : Form
     private readonly Button   _btnCopyRow      = new();
     private readonly Button   _btnCopyMessage  = new();
     private readonly TextBox  _alertSearch     = new();
-    private readonly ComboBox _alertSeverityFilter = new();
-    private readonly ComboBox _alertCategoryFilter = new();
+    private readonly ComboBox _alertSeverityFilter = new FilterBox();
+    private readonly ComboBox _alertCategoryFilter = new FilterBox();
     private readonly Button   _btnExportCsv    = new();
     private readonly Button   _btnExportJson   = new();
     private readonly Button   _btnClearAlerts  = new();
@@ -74,7 +70,7 @@ public sealed partial class DashboardForm : Form
     private readonly RichTextBox _consoleBox = new();
     private readonly CheckBox    _consoleAutoScroll   = new();
     private readonly Label       _consoleDroppedLabel = new();
-    private readonly ListView _recentList     = new();
+    private readonly DashboardList _recentList     = new();
 
     // Stat card value labels — assigned by BuildStatusPage in the Designer.
     private Label _alertCountValue = null!;
@@ -85,7 +81,7 @@ public sealed partial class DashboardForm : Form
     private readonly Dictionary<string, CheckBox> _settingsCheckboxes = new();
     private readonly Dictionary<string, Panel>    _navPages           = new();
     private readonly Dictionary<string, Label>    _postureLabels      = new();
-    private readonly ListView _aiResultsList = new();
+    private readonly DashboardList _aiResultsList = new() { EmptyMessage = "Run a scan to see findings here." };
     private readonly Label    _aiStatusLabel = new();
     private ComboBox? _dnsProviderCombo;
     private Button? _dnsApplyButton;
@@ -132,6 +128,7 @@ public sealed partial class DashboardForm : Form
 
         InitializeComponent();
         PopulateAlertsBacklog();
+        RefreshStatusPage();
 
         _sink.AlertReceived         += OnAlertReceived;
         _consoleSink.LineAppended   += OnConsoleLineAppended;
@@ -286,6 +283,7 @@ public sealed partial class DashboardForm : Form
             BeginInvoke(new Action(() =>
             {
                 if (IsDisposed) return;
+                _checkedAt.Text = $"Last checked at {DateTime.Now:HH:mm:ss}";
                 foreach (var (key, state) in snapshot)
                     SetPosture(key, state);
             }));
@@ -312,9 +310,18 @@ public sealed partial class DashboardForm : Form
             PostureState.Bad when key == "RDP"  => "On",
             PostureState.Good                   => "On",
             PostureState.Bad                    => "Off",
+            PostureState.NA                     => "Unavailable",
             _                                   => "Unknown",
         };
-        lbl.Text = $"● {key}: {stateText}";
+        lbl.Text = stateText;
+        var icon = _postureIcons[key];
+        icon.ForeColor = lbl.ForeColor;
+        icon.Text = state switch
+        {
+            PostureState.Good => "\uE930",
+            PostureState.Bad => "\uE7BA",
+            _ => "\uE9CE",
+        };
         lbl.AccessibleName = $"{key}: {stateText}";
     }
 
@@ -337,12 +344,12 @@ public sealed partial class DashboardForm : Form
     /// </summary>
     private bool MatchesAlertFilters(Alert a)
     {
-        var sev = _alertSeverityFilter?.SelectedItem?.ToString() ?? "All";
-        if (sev != "All" && !string.Equals(sev, a.Severity.ToString(), StringComparison.OrdinalIgnoreCase))
+        var sev = _alertSeverityFilter.SelectedItem?.ToString() ?? "All";
+        if (_alertSeverityFilter.SelectedIndex > 0 && !string.Equals(sev, a.Severity.ToString(), StringComparison.OrdinalIgnoreCase))
             return false;
 
-        var cat = _alertCategoryFilter?.SelectedItem?.ToString() ?? "All";
-        if (cat != "All" && !string.Equals(cat, a.Category, StringComparison.OrdinalIgnoreCase))
+        var cat = _alertCategoryFilter.SelectedItem?.ToString() ?? "All";
+        if (_alertCategoryFilter.SelectedIndex > 0 && !string.Equals(cat, a.Category, StringComparison.OrdinalIgnoreCase))
             return false;
 
         var search = _alertSearch?.Text;
@@ -364,6 +371,7 @@ public sealed partial class DashboardForm : Form
     private void RefilterAlertsList()
     {
         if (_alertsList is null || _alertsList.IsDisposed) return;
+        _alertsList.EmptyMessage = _allAlerts.Count == 0 ? "No alerts yet" : "No alerts match these filters.";
         _alertsList.BeginUpdate();
         try
         {
@@ -391,6 +399,7 @@ public sealed partial class DashboardForm : Form
                 : a.Title);
         item.SubItems.Add(a.Message);
         item.ForeColor = Theme.SeverityColor(a.Severity);
+        item.ToolTipText = a.Title;
         item.Tag = a;
         return item;
     }
@@ -490,6 +499,8 @@ public sealed partial class DashboardForm : Form
         try { _alertsList.Items.Clear(); }
         finally { _alertsList.EndUpdate(); }
         _recentList.Items.Clear();
+        _alertsList.EmptyMessage = "No alerts yet";
+        RefreshStatusPage();
         ClearAlertDetail();
     }
 
@@ -601,11 +612,14 @@ public sealed partial class DashboardForm : Form
         }
 
         _aiResultsList.Items.Clear();
-        _aiStatusLabel.Text      = "Scanning...";
+        _aiResultsList.EmptyMessage = "Scanning…";
+        if (sender is Button startButton) startButton.Text = "Cancel scan";
+        _aiStatusLabel.Text      = "Scanning…";
         _aiStatusLabel.ForeColor = Theme.Orange;
 
         _aiScanCts = new System.Threading.CancellationTokenSource();
         var ct     = _aiScanCts.Token;
+        bool completed = false;
 
         try
         {
@@ -628,9 +642,11 @@ public sealed partial class DashboardForm : Form
                 item.SubItems.Add(a.Title);
                 item.SubItems.Add(a.Message);
                 item.ForeColor = Theme.SeverityColor(a.Severity);
+                item.ToolTipText = $"{a.Title}\n{a.Message}";
                 _aiResultsList.Items.Add(item);
             }
 
+            completed = true;
             _aiStatusLabel.Text = results.Count == 0
                 ? "Scan complete: 0 findings."
                 : $"Scan complete: {results.Count} findings.";
@@ -649,6 +665,10 @@ public sealed partial class DashboardForm : Form
         }
         finally
         {
+            if (sender is Button { IsDisposed: false } finishButton) finishButton.Text = "Scan now";
+            if (!_aiResultsList.IsDisposed) _aiResultsList.EmptyMessage =
+                completed
+                    ? "No findings in this scan." : "Run a scan to see findings here.";
             try { _aiScanCts?.Dispose(); } catch { }
             _aiScanCts = null;
         }
@@ -700,6 +720,8 @@ public sealed partial class DashboardForm : Form
         recent.SubItems.Add(a.Severity.ToString().ToUpperInvariant());
         recent.SubItems.Add(a.Category);
         recent.SubItems.Add(a.Title);
+        recent.Tag = a;
+        recent.ToolTipText = a.Title;
         recent.ForeColor = Theme.SeverityColor(a.Severity);
         _recentList.Items.Insert(0, recent);
         while (_recentList.Items.Count > 10)
@@ -723,7 +745,7 @@ public sealed partial class DashboardForm : Form
     private void ClearAlertDetail()
     {
         _selectedAlert = null;
-        _alertDetailTitle.Text = "Select an alert to view details";
+        _alertDetailTitle.Text = "Select an alert for details";
         _alertDetailTitle.ForeColor = Theme.TextDim;
         _alertDetailBody.Text = "";
         _alertDetailBody.Visible = false;
@@ -743,9 +765,7 @@ public sealed partial class DashboardForm : Form
     {
         _selectedAlert = a;
         _alertDetailTitle.Text = a.Title;
-        _alertDetailTitle.ForeColor = a.Severity is AlertSeverity.Crit or AlertSeverity.High
-            ? Theme.SevCrit
-            : Theme.AccentBlue;
+        _alertDetailTitle.ForeColor = Theme.SeverityColor(a.Severity);
 
         // Full detail and the response actions are simply how an alert is
         // shown. They used to sit behind a "Detailed Threat Info" toggle
@@ -1944,6 +1964,7 @@ public sealed partial class DashboardForm : Form
         {
             // _sink.Count is O(1) and lock-cheap; _sink.All would allocate
             // a snapshot array on every status refresh.
+            UpdateMonitorState();
             _alertCountValue.Text = _sink.Count.ToString();
 
             // Only re-query the heavy counters every ~6 s. The 2 s timer

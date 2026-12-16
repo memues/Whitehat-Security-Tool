@@ -1,14 +1,18 @@
 # Whitehat Security Tool privacy policy
 
-**Microsoft Store edition.** The dashboard and tray monitor run with the current user's permissions. Version 7.6 offers two optional administrator actions. A separate copy of the application handles each approved request and exits afterwards. Versions 7.4.21 through 7.5.0 do not request administrator access.
+**Microsoft Store edition.** The dashboard and tray monitor run with the current user's permissions. Version 7.6.1 offers optional administrator actions for a single TCP disconnect, creating or removing an application-specific TCP block and a one-time Security log review. A separate copy of the application handles each approved request and exits afterwards. Versions 7.4.21 through 7.5.0 do not request administrator access.
 
 **Connections and Processes.** These views read local Windows process names, paths, IDs, start times, memory use, session and owner information, and TCP addresses, ports and connection states. The lists and search filters stay in memory. If you choose Disconnect, Whitehat passes the selected PID, start time and both endpoints to its own local helper as command-line arguments. Windows or other local auditing software may record command lines. After confirmation, Windows closes that one eligible IPv4 TCP connection. The application may reconnect. No firewall rule is added. End process requires confirmation, uses your existing rights and can discard unsaved work.
+
+**Disconnect & block.** This separate option passes the same connection details to the local helper. Windows Firewall stores the executable path and remote IPv4 address in an outbound TCP rule for all ports, users of that path and network profiles. Removal passes a rule identifier to the helper. Rules remain after restart or uninstall. Use Connections → Blocked connections to remove them or inspect the Whitehat Security Tool group under Windows Firewall outbound rules.
+
+**End & quarantine.** When you confirm, the app ends one eligible process and moves its executable into local quarantine. It stores the original path, recovery location, SHA-256 and time for restoration. Copies or reinstalls can still run. Use Processes → Quarantine to restore a trusted file. Files remain in the recovery folder until restored or removed.
 
 **Settings → Security log review → Review activity.** If Windows denies read access, you can request administrator approval for a single read. The separate helper asks for confirmation and exits when you dismiss the review.
 
 The optional review counts up to the 500 newest matching events in the past 24 hours on this PC. It shows totals for remote interactive logons, failed logons and new accounts. Windows filters the records and the review counts event IDs. It does not save, export, transmit or add these totals to alert history. Live monitoring keeps its existing permissions.
 
-The Store edition does not configure firewall, hosts, DNS or services, or roll back machine-wide startup entries. References below to those features and their backups apply to the standalone edition.
+The Store edition does not switch firewall profiles, configure hosts, DNS or services, or roll back machine-wide startup entries. References below to those features and their backups apply to the standalone edition.
 
 Last updated 17 December 2026
 

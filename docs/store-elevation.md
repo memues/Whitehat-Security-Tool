@@ -1,20 +1,21 @@
-# Whitehat Security Tool 7.6.0 — Microsoft Store review
+# Whitehat Security Tool 7.6.1 — Microsoft Store review
 
 This guide covers the x64 MSIX for **Whitehat Security Tool**, published by
 **omni.apps** under Store ID `9MTVDV7FSJDS`. The dashboard and tray monitor
 use `runFullTrust` for the WinForms desktop process and its Windows APIs.
 They start at medium integrity with `asInvoker`. The package requests
-`allowElevation` for two optional actions selected by the user.
+`allowElevation` for the following optional actions selected by the user.
 
 | Action | Why Windows administrator approval is needed |
 | --- | --- |
 | **Connections → Disconnect** | Windows requires administrator rights to close a single established IPv4 TCP connection through the IP Helper API. |
+| **Connections → Disconnect & block / Blocked connections** | Only Windows administrators can create or remove the optional application-specific outbound firewall rule. |
 | **Settings → Security log review → Review activity** | Windows may deny the current account read access to the local Security log. The app tries that account's existing permissions first. |
 
 Each elevation request uses a separate instance of the packaged executable for one
 operation. Neither helper starts monitoring or grants new rights to the
 dashboard. The Store build excludes the standalone edition's administrator
-actions for firewall, hosts, DNS and service changes.
+actions for broad firewall settings, hosts, DNS and service changes.
 
 ## Disconnect one TCP connection
 
@@ -54,6 +55,34 @@ that **Disconnect** stays disabled and skip the following steps.
    path, PID and both endpoints, then choose **No** in the final dialog.
    The helper should exit without calling `SetTcpEntry`. If the connection
    has already closed, expect a warning instead.
+
+## Prevent the same application from reconnecting
+
+**Disconnect & block** is a separate choice. An unwanted transfer may resume
+immediately if the application retries after a disconnect. The user can
+authorize Windows Firewall to block outbound TCP from the verified executable
+path to that single remote IPv4 address on all ports and profiles. This
+applies to all users running that path. It does not cover other addresses,
+protocols, other executables or an app moved to a new path. A shared IP may
+host several services. Effective enforcement depends on firewall settings
+and local or organizational policy.
+
+The helper derives the executable from the verified live connection. It
+accepts no executable path or general firewall command. The app requests
+one block rule, then attempts to disconnect the selected session. If the
+rule is saved but a disconnect cannot be confirmed, the dialog reports the
+partial result. No firewall profile is disabled or enabled.
+
+Choose **Connections → Blocked connections** to inspect and remove one
+matching rule, even after restarting Whitehat or closing the target app.
+Removal uses an opaque ID and validates the rule again. Windows requires
+administrator permission to change its firewall policy. The second dialog
+shows the target before making the change. Cancel either prompt to test
+without changing the system. The rule persists after uninstall. It can also
+be removed from Windows Defender Firewall with Advanced Security under
+Outbound Rules. Look for the group **Whitehat Security Tool** and names
+starting with **Whitehat Security Tool - TCP block -**. Verify the app and
+address before removal.
 
 ## Process management
 
@@ -124,18 +153,44 @@ Open **Settings → Security log review → Review activity** for each test.
 
 No test requires generating a failed sign-in or creating a Windows account.
 
+## Preventing a file from launching again
+
+For a user-owned, unpackaged EXE in the user's local Windows profile,
+**Processes → End & quarantine**
+displays the path and SHA-256 before confirmation. It ends only the selected
+process and moves the verified file to recoverable local quarantine. If a
+move fails after termination, the result explains that the file may still
+run. Copies, reinstalls and other running instances are outside its scope.
+The app rejects linked, system, shared-writable and protected targets.
+It needs private recovery storage on the same local Windows drive.
+This is a user-initiated file operation using existing rights. There is no
+automatic process-killing service or machine-wide execution policy.
+
+For a non-destructive check, review the prompt on a disposable user-owned
+program and decline. Use **Processes → Quarantine** to restore a file after
+checking its identity. The app checks the hash, refuses an occupied path
+and never launches a restored file. Before removal, undo any rules or
+quarantines you no longer need. Retain the data folder for recovery.
+
 ## Inspect the source and verify the files
 
 - [MSIX capabilities and startup declaration](../packaging/msix/AppxManifest.xml.template) and [process execution level](../app.manifest)
 - [Command dispatch](../Program.cs), [selection and action controls](../src/Ui/ActivityForm.cs) and [confirmation and UAC handling](../src/Ui/ActivityActions.cs)
 - [TCP table](../src/Native/TcpTable.cs), [connection checks and SetTcpEntry](../src/Core/ConnectionReview.cs) and [process eligibility](../src/Core/DesktopProcess.cs)
+- [Application-specific firewall rules](../src/Core/ConnectionBlocks.cs), [process quarantine](../src/Core/ProcessQuarantine.cs) and [undo controls](../src/Ui/ActivityRecoveryForm.cs)
 - [Security log prompts and helper](../src/Ui/SecurityLogReview.cs) and [fixed event query](../src/Core/SecurityLogSummary.cs)
 - [Settings entry point](../src/Ui/DashboardForm.Settings.cs) and [Store restrictions](../src/Core/PackageRuntime.cs)
 - [Package build script](../scripts/Build-MsixPackage.ps1) and [regression tests](../tests/WhitehatSecurity.SmokeTests)
 
-Use the [7.6.0 source tree](https://github.com/memues/Whitehat-Security-Tool/tree/v7.6.0)
-and [SHA256SUMS.txt](https://github.com/memues/Whitehat-Security-Tool/releases/download/v7.6.0/SHA256SUMS.txt)
+Use the [7.6.1 source tree](https://github.com/memues/Whitehat-Security-Tool/tree/v7.6.1)
+and [SHA256SUMS.txt](https://github.com/memues/Whitehat-Security-Tool/releases/download/v7.6.1/SHA256SUMS.txt)
 for this release. Compare each digest with the exact file named in the list.
 The uploaded MSIX is hashed before Microsoft signing. A Store-signed package
 can have a different digest. The standalone GitHub executable is a separate
 build with a different permission model.
+
+The release workflow requests a GitHub build provenance attestation over
+the original MSIX and standalone EXE. For either file, run
+`gh attestation verify FILE --repo memues/Whitehat-Security-Tool` with
+the actual file path. This checks which workflow built those bytes.
+Malware scanning and Microsoft Store certification are separate checks.

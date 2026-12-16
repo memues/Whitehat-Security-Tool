@@ -14,7 +14,9 @@ internal sealed class ActivityForm : Form
         Name = "ActivityList", SeverityColumn = -1, EmptyMessage = "Loading…"
     };
     private readonly Button _refresh = new() { Name = "ActivityRefresh", Text = "Refresh" };
+    private readonly Button _recovery = new() { Name = "ActivityRecovery" };
     private readonly Button _action = new() { Name = "ActivityAction", Enabled = false };
+    private readonly Button _persistent = new() { Name = "ActivityPersistentAction", Enabled = false };
     private readonly Button _close = new() { Name = "ActivityClose", Text = "Close" };
     private readonly Label _count = new() { TextAlign = ContentAlignment.MiddleRight };
     private readonly Label _selection = new() { Font = Theme.Semibold(10.5f), UseMnemonic = false, AutoEllipsis = true };
@@ -24,6 +26,7 @@ internal sealed class ActivityForm : Form
         BackColor = Theme.Card, ForeColor = Theme.BodyText, BorderStyle = BorderStyle.None,
     };
     private readonly Label _status = new() { Name = "ActivityStatus", UseMnemonic = false, AutoEllipsis = true };
+    private readonly Label _persistentStatus = new() { Name = "ActivityPersistentStatus", UseMnemonic = false, AutoEllipsis = true };
     private Row[] _rows = [];
     private bool _busy;
     private bool _acting;
@@ -36,6 +39,8 @@ internal sealed class ActivityForm : Form
     private sealed record Row(DesktopProcess Process, ConnectionReview? Connection)
     {
         public string? Restriction => Connection is null ? Process.Restriction : Connection.Restriction;
+        public string? PersistentRestriction => Connection is null
+            ? ProcessQuarantine.Restriction(Process) : ConnectionBlock.Restriction(Connection);
         public string Detail => Connection is { } c
             ? $"{c.Local}  →  {c.Remote}   ·   {c.State}"
             : string.IsNullOrWhiteSpace(Process.Path) ? "Path unavailable" : Process.Path;
@@ -122,12 +127,16 @@ internal sealed class ActivityForm : Form
             : ["Process", "PID", "Working set", "Executable path"];
         foreach (var label in columns) _list.Columns.Add(label);
         _action.Text = connections ? "Disconnect" : "End process";
-        foreach (var button in new[] { _refresh, _action, _close }) Theme.StyleButton(button);
+        _persistent.Text = connections ? "Disconnect && block" : "End && quarantine";
+        _recovery.Text = connections ? "Blocked connections" : "Quarantine";
+        foreach (var button in new[] { _refresh, _recovery, _action, _persistent, _close }) Theme.StyleButton(button);
+        _recovery.ForeColor = Theme.Accent;
         _action.ForeColor = Theme.Red;
+        _persistent.ForeColor = Theme.Red;
         CancelButton = _close;
         var review = new SurfacePanel();
-        review.Controls.AddRange([_selection, _details, _status, _action, _close]);
-        Controls.AddRange([heading, _count, searchBox, _refresh, _list, review]);
+        review.Controls.AddRange([_selection, _details, _status, _persistentStatus, _action, _persistent, _close]);
+        Controls.AddRange([heading, _count, searchBox, _refresh, _recovery, _list, review]);
 
         void Arrange()
         {
@@ -138,24 +147,34 @@ internal sealed class ActivityForm : Form
             _count.Visible = countWidth > 0;
             heading.SetBounds(margin, 10, width - countWidth, 46);
             _count.SetBounds(right - countWidth, 10, countWidth, 46);
-            _refresh.SetBounds(right - 100, 67, 100, 34);
-            searchBox.SetBounds(margin, 67, width - 112, 34);
-            int footer = Math.Max(178, ClientSize.Height - margin - 124);
+            int recoveryWidth = connections ? 166 : 122;
+            _recovery.SetBounds(right - recoveryWidth, 67, recoveryWidth, 34);
+            _refresh.SetBounds(_recovery.Left - 110, 67, 100, 34);
+            searchBox.SetBounds(margin, 67, _refresh.Left - margin - 10, 34);
+            int footer = Math.Max(178, ClientSize.Height - margin - 154);
             _list.SetBounds(margin, 115, width, footer - 127);
-            review.SetBounds(margin, footer, width, 124);
+            review.SetBounds(margin, footer, width, 154);
             _selection.SetBounds(14, 10, width - 28, 23);
-            _details.SetBounds(16, 39, width - 32, 20);
-            _close.SetBounds(width - 106, 74, 90, 34);
-            _action.SetBounds(_close.Left - 132, 74, 122, 34);
-            _status.SetBounds(14, 68, _action.Left - 26, 48);
-            _status.TextAlign = ContentAlignment.MiddleLeft;
+            _details.SetBounds(16, 34, width - 32, 20);
+            _status.SetBounds(14, 56, width - 28, 21);
+            _persistentStatus.SetBounds(14, 77, width - 28, 21);
+            _action.SetBounds(16, 106, 122, 34);
+            _persistent.SetBounds(_action.Right + 10, 106, 166, 34);
+            _close.SetBounds(width - 106, 106, 90, 34);
         }
         ClientSizeChanged += (_, _) => Arrange();
         _list.ClientSizeChanged += (_, _) => SizeColumns();
         _search.TextChanged += (_, _) => Filter();
         _list.SelectedIndexChanged += (_, _) => UpdateSelection();
         _refresh.Click += async (_, _) => await LoadSnapshotAsync();
-        _action.Click += async (_, _) => await ActAsync();
+        _recovery.Click += async (_, _) =>
+        {
+            using var dialog = new ActivityRecoveryForm(_connections);
+            dialog.ShowDialog(this);
+            await LoadSnapshotAsync();
+        };
+        _action.Click += async (_, _) => await ActAsync(persistent: false);
+        _persistent.Click += async (_, _) => await ActAsync(persistent: true);
         _close.Click += (_, _) => Close();
         FormClosing += (_, e) =>
         {
@@ -227,22 +246,32 @@ internal sealed class ActivityForm : Form
     private void UpdateSelection()
     {
         var row = Selected;
+        var restriction = row?.PersistentRestriction;
         _action.Enabled = !_busy && row is { Restriction: null };
+        _persistent.Enabled = !_busy && row is not null && restriction is null;
         _selection.Text = row is null
             ? (_connections ? "Select a connection" : "Select a process")
             : $"{row.Process.Name}   ·   PID {row.Process.Pid}";
-        _details.Text = row?.Detail ?? "";
+        _details.Text = row?.Detail ?? (_connections
+            ? "Use Blocked connections to review and remove existing blocks."
+            : "Open Quarantine to review and restore files.");
         _details.SelectionStart = 0;
         _status.ForeColor = row?.Restriction is null ? Theme.TextDim : Theme.Orange;
-        _status.Text = row?.Restriction ?? (row is null ? "Choose a row to review the available action."
-            : _connections ? "Requires administrator approval. The app can reconnect."
-            : "Ending a process may cause unsaved work to be lost.");
+        _status.Text = row?.Restriction ?? (_connections
+            ? "Disconnect requires administrator approval. The app can reconnect."
+            : "Ending a process may discard unsaved work. The app can restart.");
+        _persistentStatus.ForeColor = restriction is null ? Theme.TextDim : Theme.Orange;
+        _persistentStatus.Text = restriction is null
+            ? (_connections ? "Block prevents future outbound TCP connections to this IP from this app."
+                : "Quarantine prevents relaunch from this file until restored.")
+            : restriction == row?.Restriction ? "Both actions are unavailable."
+            : (_connections ? "Block unavailable. " : "Quarantine unavailable. ") + restriction;
     }
 
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        _refresh.Enabled = _search.Enabled = _list.Enabled = !busy;
+        _refresh.Enabled = _recovery.Enabled = _search.Enabled = _list.Enabled = !busy;
         _close.Enabled = !_acting;
         UpdateSelection();
     }
@@ -273,15 +302,21 @@ internal sealed class ActivityForm : Form
         SetBusy(false);
     }
 
-    private async Task ActAsync()
+    private async Task ActAsync(bool persistent)
     {
-        if (_busy || Selected is not { Restriction: null } row) return;
+        if (_busy || Selected is not { } row) return;
+        if ((persistent ? row.PersistentRestriction : row.Restriction) is not null) return;
         _acting = true;
         SetBusy(true);
         try
         {
             if (row.Connection is { } connection)
-                await ActivityActions.DisconnectAsync(this, connection);
+            {
+                if (persistent) await ActivityActions.BlockAsync(this, connection);
+                else await ActivityActions.DisconnectAsync(this, connection);
+            }
+            else if (persistent)
+                await ActivityActions.QuarantineAsync(this, row.Process);
             else
                 await ActivityActions.EndAsync(this, row.Process);
         }

@@ -72,8 +72,8 @@ internal static class Program
 
     private static int MainCore(string[] args)
     {
-        // This helper accepts only a single, revalidated TCP selection.
-        if (args.Any(a => a.StartsWith(ConnectionReview.Command, StringComparison.OrdinalIgnoreCase)))
+        // Validate each helper's complete argument list before any setup or monitoring.
+        if (ActivityActions.HasNetworkCommand(args))
             return ActivityActions.RunDisconnectHelper(args);
 
         // The read-only review must never open a data folder, load user settings,

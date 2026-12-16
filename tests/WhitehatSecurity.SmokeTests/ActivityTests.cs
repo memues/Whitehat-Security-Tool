@@ -17,6 +17,78 @@ internal static class ActivityTests
 
     public static void Run(Action<string, Action> run)
     {
+        run("Persistent network actions accept only an exact selection or an owned rule ID", () =>
+        {
+            var args = Tcp.ToArguments();
+            args[0] = ActivityActions.BlockCommand;
+            Check(ActivityActions.HasNetworkCommand(args) && ActivityActions.ValidRequest(args));
+            Check(!ActivityActions.ValidRequest([.. args, "--quiet"]));
+            Check(!ActivityActions.ValidRequest([ActivityActions.BlockCommand, App.Path, "1", "2", "3"]));
+            var id = ConnectionBlock.ComputeId(App.Path, Tcp.Remote.Address);
+            Check(ActivityActions.ValidRequest([ActivityActions.UnblockCommand, id]));
+            Check(!ActivityActions.ValidRequest([ActivityActions.UnblockCommand, id, "--silent"]));
+            Check(!ActivityActions.ValidRequest([ActivityActions.UnblockCommand, App.Path]));
+            Check(!ActivityActions.ValidRequest([ActivityActions.UnblockCommand, new string('Z', 64)]));
+            Check(!ActivityActions.ValidRequest(["--install", id]));
+        });
+
+        run("Firewall blocks are scoped to one application and one unicast IPv4 host", () =>
+        {
+            var ip = Tcp.Remote.Address;
+            var id = ConnectionBlock.ComputeId(App.Path, ip);
+            var name = ConnectionBlock.Prefix + id;
+            Check(ConnectionBlock.Restriction(Tcp) is null);
+            Check(ConnectionBlock.Restriction(Tcp with { IsIPv6 = true }) is not null);
+            Check(ConnectionBlock.Restriction(Tcp with { Owner = App with { Path = @"C:\*\App.exe" } }) is not null);
+            Check(ConnectionBlock.Restriction(Tcp with { Owner = App with { Restriction = "Protected" } }) is not null);
+            Check(ConnectionBlock.Restriction(Tcp with { Remote = new(IPAddress.Loopback, 443) }) is not null);
+            Check(ConnectionBlock.Restriction(Tcp with { Remote = Tcp.Local }) is not null);
+            foreach (var suffix in new[] { "", "/32", "/255.255.255.255" })
+                Check(ConnectionBlock.ParseRule(name, App.Path, ip + suffix) == new ConnectionBlock(App.Path, ip, id));
+            Check(ConnectionBlock.ParseRule(name, @"C:\Example\Other.exe", ip.ToString()) is null);
+            Check(ConnectionBlock.ParseRule("Other " + id, App.Path, ip.ToString()) is null);
+            foreach (var other in new[] { "*", ip + "/24", ip + ",192.0.2.1", "198.51.100.9", "::1" })
+                Check(ConnectionBlock.ParseRule(name, App.Path, other) is null);
+        });
+
+        run("Process quarantine refuses protected targets and incomplete fingerprints before file access", () =>
+        {
+            var blocked = App with { Restriction = "Read only" };
+            Check(ProcessQuarantine.Restriction(blocked) == blocked.Restriction);
+            Check(!ProcessQuarantine.EndAndQuarantine(blocked, new string('0', 64)).Success);
+            Check(!ProcessQuarantine.EndAndQuarantine(App, "invalid").Success);
+            Check(ProcessQuarantine.Restriction(App with { Pid = Environment.ProcessId }) is not null);
+            Check(ProcessQuarantine.Restriction(App with { StartedUtcTicks = 0 }) is not null);
+        });
+
+        run("Undo lists require a new selection and show the exact file", () => OnSta(() =>
+        {
+            var ip = Tcp.Remote.Address;
+            var block = new ConnectionBlock(App.Path, ip, ConnectionBlock.ComputeId(App.Path, ip));
+            var file = new QuarantineRecord(new string('a', 32), App.Path, @"C:\Tests\held.quarantine",
+                new string('B', 64), DateTime.UtcNow) { ProcessExecutable = true };
+            foreach (bool network in new[] { true, false })
+            {
+                using var form = network ? new ActivityRecoveryForm(() => new[] { block })
+                    : new ActivityRecoveryForm(() => new[] { file });
+                form.ShowInTaskbar = false;
+                form.Opacity = 0.01;
+                form.Size = form.MinimumSize;
+                form.Show();
+                var list = Find<ListView>(form, "RecoveryList");
+                var action = Find<Button>(form, "RecoveryAction");
+                WaitFor(() => list.Items.Count == 1 && list.Enabled);
+                Check(!action.Enabled && list.SelectedItems.Count == 0);
+                list.Items[0].Selected = true;
+                Check(action.Enabled && Find<TextBox>(form, "RecoveryDetails").Text == App.Path);
+                Check(action.Text == (network ? "Remove block" : "Restore file"));
+                Find<Button>(form, "RecoveryRefresh").PerformClick();
+                WaitFor(() => list.Enabled);
+                Check(list.SelectedItems.Count == 0 && !action.Enabled);
+                form.Close();
+            }
+        }));
+
         run("TCP command accepts only a canonical process identity and endpoint pair", () =>
         {
             var args = Tcp.ToArguments();
@@ -103,11 +175,13 @@ internal static class ActivityTests
             using var form = new ActivityForm(() => rows);
             var (list, search, action) = Open(form);
             Check(action.Text == "Disconnect");
+            var block = Find<Button>(form, "ActivityPersistentAction");
+            Check(!block.Enabled && Find<Button>(form, "ActivityRecovery").Enabled);
             search.Text = "198.51.100.8";
             Check(list.Items.Count == 1);
             list.Items[0].Selected = true;
             Check(action.Enabled);
-            Check(Find<TextBox>(form, "ActivityDetails").Text.Contains(Tcp.Remote.ToString()));
+            Check(block.Enabled && Find<TextBox>(form, "ActivityDetails").Text.Contains(Tcp.Remote.ToString()));
             rows = [Tcp with { Remote = new IPEndPoint(Tcp.Remote.Address, 80) }];
             Refresh(form);
             Check(list.Items.Count == 1 && list.SelectedItems.Count == 0 && !action.Enabled);
@@ -119,6 +193,7 @@ internal static class ActivityTests
             Refresh(form);
             list.Items[0].Selected = true;
             Check(!action.Enabled && Find<Label>(form, "ActivityStatus").Text == rows[0].Restriction);
+            Check(!block.Enabled);
             form.Close();
         }));
     }

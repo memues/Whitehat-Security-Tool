@@ -13,7 +13,10 @@ public sealed record QuarantineRecord(
     string OriginalPath,
     string QuarantinePath,
     string Sha256,
-    DateTime CreatedUtc);
+    DateTime CreatedUtc)
+{
+    public bool ProcessExecutable { get; init; }
+}
 
 public sealed record QuarantineResult(
     bool Success,
@@ -32,11 +35,15 @@ public static class QuarantineManager
     private static readonly JsonSerializerOptions JsonOptions =
         new() { WriteIndented = true };
 
-    public static QuarantineResult Quarantine(string rawPath)
+    public static QuarantineResult Quarantine(string rawPath) => Quarantine(rawPath, null, null);
+
+    internal static QuarantineResult Quarantine(string rawPath, FileStream? selected, string? expectedHash)
     {
         var path = ThreatPath.Normalize(rawPath);
         if (path is null || !File.Exists(path))
             return new QuarantineResult(false, "The file no longer exists.");
+        if (selected is not null && !string.Equals(path, rawPath, StringComparison.Ordinal))
+            return new QuarantineResult(false, "The executable path changed.");
         if (ThreatPath.IsProtectedSystemPath(path))
             return new QuarantineResult(
                 false,
@@ -56,21 +63,26 @@ public static class QuarantineManager
             var id = Guid.NewGuid().ToString("N");
             var quarantinePath = Path.Combine(Paths.QuarantineDir, id + ".quarantine");
             var manifestPath = Path.Combine(Paths.QuarantineDir, id + ".json");
-            var sha256 = ComputeSha256(path);
+            var sha256 = selected is null ? ComputeSha256(path) : ProcessQuarantine.Hash(selected);
+            if (selected is not null && !string.Equals(sha256, expectedHash, StringComparison.OrdinalIgnoreCase))
+                return new QuarantineResult(false, "The executable changed after confirmation.");
             var record = new QuarantineRecord(
-                id, path, quarantinePath, sha256, DateTime.UtcNow);
+                id, path, quarantinePath, sha256, DateTime.UtcNow) { ProcessExecutable = selected is not null };
             WriteManifestAtomic(manifestPath, record);
             try
             {
-                File.Move(path, quarantinePath);
-                if (File.Exists(path) || !File.Exists(quarantinePath))
-                    throw new IOException("Post-move verification failed.");
+                if (selected is null) File.Move(path, quarantinePath);
+                else ProcessQuarantine.MoveVerified(selected, path, quarantinePath);
             }
             catch
             {
                 TryDelete(manifestPath);
                 throw;
             }
+            // Keep the recovery manifest if the move succeeded but a new
+            // copy appeared or the destination could not be checked.
+            if (File.Exists(path) || !File.Exists(quarantinePath))
+                return new(false, "The move completed but could not be verified. Check recovery records.", record);
             return new QuarantineResult(
                 true, $"File moved to recoverable quarantine ({id}).", record);
         }
@@ -88,6 +100,8 @@ public static class QuarantineManager
 
     public static QuarantineResult Restore(QuarantineRecord record)
     {
+        if (record.ProcessExecutable)
+            return ProcessQuarantine.Restore(record);
         if (!IsValidRecord(record, out var error))
             return new QuarantineResult(false, error);
         if (!File.Exists(record.QuarantinePath))
@@ -169,7 +183,7 @@ public static class QuarantineManager
         return null;
     }
 
-    private static bool IsValidRecord(
+    internal static bool IsValidRecord(
         QuarantineRecord record, out string error)
     {
         error = "";
@@ -227,7 +241,11 @@ public static class QuarantineManager
         string manifestPath, QuarantineRecord record)
     {
         var tempPath = manifestPath + ".tmp";
-        File.WriteAllText(tempPath, JsonSerializer.Serialize(record, JsonOptions));
+        using (var file = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            JsonSerializer.Serialize(file, record, JsonOptions);
+            file.Flush(flushToDisk: true);
+        }
         File.Move(tempPath, manifestPath);
     }
 

@@ -22,7 +22,9 @@ Select any of the four counters with the mouse or keyboard. **Total alerts** ope
 **Connections** shows TCP endpoints, states and the owning process. **Processes** shows application paths, process IDs and memory usage. Search either list with Ctrl+F and refresh with F5. Select one row to review available actions. Protected, elevated and unverifiable targets stay read-only.
 
 - **Disconnect** closes one established IPv4 TCP session after Windows administrator approval from the same account and a final confirmation. A transfer can fail and the application can reconnect. IPv6 is view-only.
+- **Disconnect & block** saves a Windows Firewall rule for this application path and remote IPv4 address, then attempts to close the session. It covers outbound TCP on all ports and network profiles for anyone using that path. Other addresses, applications and protocols remain available. The rule persists after uninstall. Use **Blocked connections** to remove it, or review the Whitehat Security Tool group in Windows Firewall.
 - **End process** uses existing permissions and checks the selected application's identity again before ending it. Save your work first.
+- **End & quarantine** stops an eligible process and moves its verified executable out of the way. Restore trusted files from **Processes → Quarantine**. This does not cover other copies, a reinstall or another instance that is already running.
 
 See [permission details, limitations and cancellation steps](docs/store-elevation.md).
 

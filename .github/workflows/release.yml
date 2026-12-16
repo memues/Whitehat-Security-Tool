@@ -12,6 +12,8 @@ jobs:
   build-and-release:
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -58,6 +60,37 @@ jobs:
           $hash = (Get-FileHash "artifacts/$assetName" -Algorithm SHA256).Hash
           "$hash  $assetName" |
             Set-Content "artifacts/WhitehatSecurity-$version-win-x64.sha256.txt" -Encoding ascii
+
+      - name: Build and validate Store review package from the tagged source
+        shell: pwsh
+        run: |
+          ./scripts/Build-MsixPackage.ps1 -Mode Development
+          $records = @(Get-ChildItem artifacts/msix -Filter candidate-record.json -Recurse)
+          if ($records.Count -ne 1) { throw "Expected exactly one MSIX candidate." }
+          $record = Get-Content -Raw $records[0].FullName | ConvertFrom-Json
+          if (!$record.SourceWorktreeClean -or $record.SourceCommit -ne $env:GITHUB_SHA -or
+              $record.PackageSha256 -ne (Get-FileHash -LiteralPath $record.PackagePath).Hash) {
+            throw "The Store candidate did not match the clean tagged source."
+          }
+          $name = "WhitehatSecurityTool_$($record.Version)_x64.msix"
+          Copy-Item -LiteralPath $record.PackagePath -Destination "artifacts/$name"
+          Write-Host "$($record.PackageSha256)  $name"
+
+      - name: Attest the standalone EXE and original MSIX
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/WhitehatSecurity-*-win-x64.exe
+            artifacts/WhitehatSecurityTool_*_x64.msix
+
+      - name: Retain the unsigned package for Store review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Store-review
+          path: artifacts/WhitehatSecurityTool_*_x64.msix
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
 
       - name: Publish GitHub release
         shell: pwsh

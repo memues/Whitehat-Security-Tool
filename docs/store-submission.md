@@ -1,13 +1,15 @@
 # Microsoft Store preparation
 
-## Current package configuration for 7.6.0.0
+## Current package configuration for 7.6.1.0
 
 The MSIX edition uses the existing Whitehat Security Tool Store identity
 (9MTVDV7FSJDS). The dashboard retains medium integrity and GDI display
 scaling. Version 7.5.0.0 used only `runFullTrust`. This package adds
-`allowElevation` for [two explicit actions](store-elevation.md) including a
+`allowElevation` for [explicit actions](store-elevation.md) including a
 one-time Security log review after a denied read and disconnecting a specific
-established IPv4 TCP connection. Process termination uses existing permissions.
+established IPv4 TCP connection, with a separate choice to create or remove
+a path-specific outbound block for one remote IP. Process termination and
+recoverable file quarantine use existing permissions.
 Windows manages installation and startup.
 The standalone executable has its own installer and additional actions that
 require administrator approval.

@@ -1,15 +1,74 @@
-# Whitehat Security Tool 7.5.1 — Microsoft Store review
+# Whitehat Security Tool 7.6.0 — Microsoft Store review
 
 This guide covers the x64 MSIX for **Whitehat Security Tool**, published by
-**omni.apps** under Store ID `9MTVDV7FSJDS`. The package requests
-`allowElevation` for one optional action in **Settings → Security log review
-→ Review activity**. It shows three counts from the local Windows Security log.
+**omni.apps** under Store ID `9MTVDV7FSJDS`. The dashboard and tray monitor
+use `runFullTrust` for the WinForms desktop process and its Windows APIs.
+They start at medium integrity with `asInvoker`. The package requests
+`allowElevation` for two optional actions selected by the user.
 
-## Why this action needs permission
+| Action | Why Windows administrator approval is needed |
+| --- | --- |
+| **Connections → Disconnect** | Windows requires administrator rights to close a single established IPv4 TCP connection through the IP Helper API. |
+| **Settings → Security log review → Review activity** | Windows may deny the current account read access to the local Security log. The app tries that account's existing permissions first. |
 
-The dashboard and tray monitor use `runFullTrust` for the WinForms desktop
-process and its Windows APIs. They start at medium integrity with
-`asInvoker`. Windows can still deny that process access to the Security log.
+Each elevation request uses a separate instance of the packaged executable for one
+operation. Neither helper starts monitoring or grants new rights to the
+dashboard. The Store build excludes the standalone edition's administrator
+actions for firewall, hosts, DNS and service changes.
+
+## Disconnect one TCP connection
+
+The **Connections** card lists local TCP connections without elevation.
+Disconnect lets a user interrupt a suspicious transfer without asking
+Windows to end the application or block its other connections. Microsoft documents the
+administrator requirement for [SetTcpEntry](https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-settcpentry).
+Whitehat requests only `MIB_TCP_STATE_DELETE_TCB` for one established IPv4
+connection. IPv6 and other TCP states are view-only. Listeners are excluded.
+
+The user reviews the app, PID and both endpoints before requesting UAC.
+The app invokes `runas` with `--disconnect-tcp`, the PID, process creation
+time and both IPv4 address and port pairs. The helper verifies elevation,
+looks up the live owner and connection, then asks for a final confirmation
+with **No** selected by default. Only a non-elevated interactive application
+in the same Windows account and session is eligible. Entering another
+administrator's credentials cannot authorize a disconnect for the original
+user's process.
+
+Immediately before the call, the helper checks the process identity again
+and requires one established row with the same PID and endpoints. Missing,
+ambiguous or changed selections fail. Windows identifies the connection by
+endpoints alone, so the check and the call cannot be atomic. The helper makes
+one attempt and exits. An active transfer may fail and the app can reconnect.
+No firewall rule, persistent block or network configuration change is made.
+
+### Check consent without disconnecting anything
+
+Launch normally with UAC enabled on an administrator account. Use an
+existing eligible row under **Connections**. If none is available, check
+that **Disconnect** stays disabled and skip the following steps.
+
+1. Choose **Disconnect**, then **No**. No UAC prompt should appear.
+2. Repeat, choose **Yes** in the app and cancel the Windows UAC prompt.
+   The dashboard should remain usable.
+3. Repeat and approve UAC with the same account. Check the process name,
+   path, PID and both endpoints, then choose **No** in the final dialog.
+   The helper should exit without calling `SetTcpEntry`. If the connection
+   has already closed, expect a warning instead.
+
+## Process management
+
+**Processes → End process** uses the dashboard's existing permissions
+and never requests elevation or retries with administrator rights. It
+requires confirmation and checks the selected process again on the same
+handle used to end it. The app excludes system services, protected,
+critical or elevated processes, processes owned by another account and
+processes whose identity it cannot verify. To test safely,
+select an eligible process, choose **End process**, then **No**. No UAC
+prompt should appear and Whitehat should leave the process running.
+
+## Read-only Security log review
+
+Windows can deny the dashboard access to the Security log.
 An unreadable log must be distinguished from a successful query with zero
 matching records.
 
@@ -26,7 +85,7 @@ before reading. It accepts no custom query, file path, script or output
 destination. The helper displays the result in its own local dialog and
 exits when dismissed. The dashboard keeps its original permissions.
 
-## What the review reads
+### What the review reads
 
 The query covers the preceding 24 hours and counts up to the **500 newest
 matching records** across these categories.
@@ -48,7 +107,7 @@ change audit policy, group membership, log contents or system settings.
 Ordinary monitoring and its local alert history are separate from this
 one-time review. See the [privacy policy](../PRIVACY.md).
 
-## Reproduce the permission flow
+### Reproduce the permission flow
 
 Use Windows test accounts with UAC enabled. No Whitehat account or remote
 service is required. On first launch, choose a local data folder if prompted.
@@ -64,18 +123,18 @@ Open **Settings → Security log review → Review activity** for each test.
 | Windows still denies access after approval. | The helper displays a warning and exits without reporting misleading zero counts or asking again. |
 
 No test requires generating a failed sign-in or creating a Windows account.
-The Store build keeps the standalone edition's other administrator actions
-unavailable, including firewall, hosts, DNS and service changes.
 
 ## Inspect the source and verify the files
 
 - [MSIX capabilities and startup declaration](../packaging/msix/AppxManifest.xml.template) and [process execution level](../app.manifest)
-- [Command dispatch](../Program.cs), [review prompts and helper](../src/Ui/SecurityLogReview.cs) and [fixed event query](../src/Core/SecurityLogSummary.cs)
+- [Command dispatch](../Program.cs), [selection and action controls](../src/Ui/ActivityForm.cs) and [confirmation and UAC handling](../src/Ui/ActivityActions.cs)
+- [TCP table](../src/Native/TcpTable.cs), [connection checks and SetTcpEntry](../src/Core/ConnectionReview.cs) and [process eligibility](../src/Core/DesktopProcess.cs)
+- [Security log prompts and helper](../src/Ui/SecurityLogReview.cs) and [fixed event query](../src/Core/SecurityLogSummary.cs)
 - [Settings entry point](../src/Ui/DashboardForm.Settings.cs) and [Store restrictions](../src/Core/PackageRuntime.cs)
 - [Package build script](../scripts/Build-MsixPackage.ps1) and [regression tests](../tests/WhitehatSecurity.SmokeTests)
 
-Use the [7.5.1 source tree](https://github.com/memues/Whitehat-Security-Tool/tree/v7.5.1)
-and [SHA256SUMS.txt](https://github.com/memues/Whitehat-Security-Tool/releases/download/v7.5.1/SHA256SUMS.txt)
+Use the [7.6.0 source tree](https://github.com/memues/Whitehat-Security-Tool/tree/v7.6.0)
+and [SHA256SUMS.txt](https://github.com/memues/Whitehat-Security-Tool/releases/download/v7.6.0/SHA256SUMS.txt)
 for this release. Compare each digest with the exact file named in the list.
 The uploaded MSIX is hashed before Microsoft signing. A Store-signed package
 can have a different digest. The standalone GitHub executable is a separate

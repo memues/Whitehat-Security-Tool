@@ -164,7 +164,7 @@ public sealed partial class DashboardForm
         _btnIpLookup.Click += OnIpLookupClick;
         StyleActionButton(_btnBlockIp, "Block IP");
         _btnBlockIp.Click += OnBlockIpClick;
-        StyleActionButton(_btnKillProcess, "Kill Process");
+        StyleActionButton(_btnKillProcess, "End process");
         _btnKillProcess.Click += OnKillProcessClick;
         _btnKillProcess.ForeColor = Theme.Red;
         StyleActionButton(_btnCopyRow, "Copy Row");

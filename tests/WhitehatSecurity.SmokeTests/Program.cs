@@ -16,6 +16,7 @@ var failures = new List<string>();
 
 PackagedDataFolderTests.Run(Run);
 ServiceRecoveryTests.Run(Run);
+ActivityTests.Run(Run);
 
 Run("Security review accepts only its sole fixed command with an elevated token", () =>
 {
@@ -1419,6 +1420,23 @@ Run("Dashboard filters preserve preferences and recent alerts open the selected 
             severity.SelectedItem = "Med";
             Equal(1, history.Items.Count);
             Equal(process, history.Items[0].Tag);
+
+            form.OpenTab("Status");
+            foreach (var key in new[] { "OverviewTotalalerts", "OverviewConnections", "OverviewProcesses", "OverviewAppuptime" })
+            {
+                var card = (Button)form.Controls.Find(key, true).Single();
+                Equal(true, card.Visible && card.Enabled && card.TabStop);
+            }
+            ((Button)form.Controls.Find("OverviewTotalalerts", true).Single()).PerformClick();
+            Equal(true, history.Visible);
+            Equal(3, history.Items.Count);
+            Equal("", search.Text);
+            Equal(0, category.SelectedIndex);
+            Equal(0, severity.SelectedIndex);
+            search.Text = "shared";
+            category.SelectedItem = "Process";
+            severity.SelectedItem = "Med";
+            Equal(1, history.Items.Count);
 
             // The oldest recent finding is excluded by all three filters.
             form.OpenTab("Status");

@@ -473,9 +473,6 @@ if (-not (Get-NetFirewallRule -DisplayName '{ruleOut}' -ErrorAction SilentlyCont
 ";
     }
 
-    public static int KillProcessElevated(int pid, Logger? logger = null)
-        => RunElevated($"Stop-Process -Id {pid} -Force -ErrorAction Stop", logger);
-
     // ------------------------------------------------------------------------
     //  v7.3.0 — settings that previously persisted to JSON only
     // ------------------------------------------------------------------------

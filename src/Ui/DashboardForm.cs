@@ -556,7 +556,7 @@ public sealed partial class DashboardForm : Form
     private ToolStripMenuItem _ctxCopyMessage = new() { Text = "Copy message" };
     private ToolStripMenuItem _ctxIpLookup    = new() { Text = "IP lookup" };
     private ToolStripMenuItem _ctxBlockIp     = new() { Text = "Block IP" };
-    private ToolStripMenuItem _ctxKill        = new() { Text = "Kill process" };
+    private ToolStripMenuItem _ctxKill        = new() { Text = "End process" };
     private ToolStripMenuItem _ctxOpenLog     = new() { Text = "Show file in Explorer" };
     private ToolStripMenuItem _ctxRegedit     = new() { Text = "Open in regedit" };
     private ToolStripMenuItem _ctxInspect     = new() { Text = "Inspect finding" };
@@ -831,7 +831,7 @@ public sealed partial class DashboardForm : Form
         if (a.ProcessId is int pid && pid > 0)
         {
             _btnKillProcess.Visible = true;
-            _btnKillProcess.Text = $"Kill PID {pid}";
+            _btnKillProcess.Text = $"End PID {pid}";
         }
         else
         {
@@ -1168,55 +1168,22 @@ public sealed partial class DashboardForm : Form
             rc == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Error);
     }
 
-    private void OnKillProcessClick(object? sender, EventArgs e)
+    private async void OnKillProcessClick(object? sender, EventArgs e)
     {
-        if (!RequireRecoveryFolder()) return;
-        if (_selectedAlert?.ProcessId is not int pid || pid <= 0) return;
-        var result = MessageBox.Show(
-            $"Terminate {_selectedAlert.ProcessName ?? "?"} (PID {pid})?\n\nA UAC prompt will appear if needed.",
-            "Kill Process - Confirm",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (result != DialogResult.Yes) return;
-        if (!RequireRecoveryFolder()) return;
-
-        try
+        if (_selectedAlert is not { ProcessId: int pid } alert || pid <= 0) return;
+        var process = DesktopProcess.Inspect(pid);
+        // An alert may be from a previous session. Do not trust the PID alone.
+        if (process.StartedUtcTicks <= 0 || process.StartedUtcTicks > alert.Timestamp.ToUniversalTime().Ticks ||
+            string.IsNullOrWhiteSpace(alert.ProcessName) ||
+            !(process.Name.Equals(alert.ProcessName, StringComparison.OrdinalIgnoreCase) ||
+              (process.Name + ".exe").Equals(alert.ProcessName, StringComparison.OrdinalIgnoreCase)))
         {
-            using var process = Process.GetProcessById(pid);
-            if (!string.IsNullOrWhiteSpace(_selectedAlert.ProcessName)
-                && !string.Equals(
-                    process.ProcessName,
-                    _selectedAlert.ProcessName,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                MessageBox.Show(
-                    "The process ID now belongs to a different process. The action was cancelled.",
-                    "Kill Process",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-                return;
-            }
-            process.Kill();
-            MarkAlertMitigated(
-                _selectedAlert, "The detected process was terminated.");
-            MessageBox.Show("Process killed.", "Kill Process", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "The original process is no longer available or its identity cannot be verified.",
+                "End process", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
         }
-        catch
-        {
-            if (!RequireRecoveryFolder()) return;
-            if (!PackageRuntime.AllowsAdministratorActions)
-            {
-                MessageBox.Show("Windows did not allow this process to be terminated with your current permissions.", "Kill Process");
-                return;
-            }
-            int rc = ElevationHelper.KillProcessElevated(pid, _logger);
-            if (rc == 0)
-                MarkAlertMitigated(
-                    _selectedAlert, "The detected process was terminated.");
-            MessageBox.Show(
-                rc == 0 ? "Process killed." : $"Failed (exit {rc}).",
-                "Kill Process", MessageBoxButtons.OK,
-                rc == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Error);
-        }
+        if (await ActivityActions.EndAsync(this, process) && !IsDisposed)
+            MarkAlertMitigated(alert, "Windows accepted the request to end the selected process.");
     }
 
     private AlertActionState GetAlertActionState(Alert alert)
@@ -1951,9 +1918,7 @@ public sealed partial class DashboardForm : Form
     private long _lastProcessCountTick = 0;
 
     /// <summary>
-    /// Same throttle for the active TCP connection count — IPGlobalProperties
-    /// pivots through GetTcpTable which can be slow when the system has
-    /// thousands of half-closed sockets.
+    /// Use the same dual-stack TCP connection table as the activity window.
     /// </summary>
     private int _cachedConnCount = 0;
     private long _lastConnCountTick = 0;
@@ -1974,9 +1939,7 @@ public sealed partial class DashboardForm : Form
             {
                 try
                 {
-                    _cachedConnCount = System.Net.NetworkInformation.IPGlobalProperties
-                        .GetIPGlobalProperties()
-                        .GetActiveTcpConnections().Length;
+                    _cachedConnCount = Native.TcpTable.Query(Native.TcpTableClass.OwnerPidConnections).Count;
                 }
                 catch { /* leave previous value */ }
                 _lastConnCountTick = now;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Main window, navigation and overview. Each tool page lives in a separate partial.
 #nullable enable
-using System.Runtime.InteropServices;
 using WhitehatSecurity.Core;
 
 namespace WhitehatSecurity.Ui;
@@ -15,18 +14,10 @@ public sealed partial class DashboardForm
     private readonly Label _checkedAt = new();
     private readonly Dictionary<string, Label> _postureIcons = new();
 
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
-
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
-        {
-            const int UseImmersiveDarkMode = 20;
-            int dark = 1;
-            DwmSetWindowAttribute(Handle, UseImmersiveDarkMode, ref dark, sizeof(int));
-        }
+        Theme.ApplyDarkCaption(this);
     }
 
     private void InitializeComponent()
@@ -218,10 +209,10 @@ public sealed partial class DashboardForm
 
         var cards = new[]
         {
-            BuildStatCard(body, "Total alerts", "\uEA8F", Theme.Orange, out _alertCountValue),
-            BuildStatCard(body, "Connections", "\uE774", Theme.AccentBlue, out _connCountValue),
-            BuildStatCard(body, "Processes", "\uE9D9", Theme.Purple, out _procCountValue),
-            BuildStatCard(body, "App uptime", "\uE823", Theme.Accent, out _uptimeValue),
+            BuildStatCard(body, "Total alerts", "\uEA8F", Theme.Orange, out _alertCountValue, ShowAllAlerts),
+            BuildStatCard(body, "Connections", "\uE774", Theme.AccentBlue, out _connCountValue, () => ShowActivity(true)),
+            BuildStatCard(body, "Processes", "\uE9D9", Theme.Purple, out _procCountValue, () => ShowActivity(false)),
+            BuildStatCard(body, "App uptime", "\uE823", Theme.Accent, out _uptimeValue, ShowSession),
         };
         AddText(body, "Security checks", Theme.SectionTitle(), Theme.TextMain, 0, 190);
         _checkedAt.Text = "Checking…";
@@ -261,7 +252,7 @@ public sealed partial class DashboardForm
         };
         all.FlatAppearance.BorderSize = 0;
         all.FlatAppearance.MouseOverBackColor = Theme.CardHover;
-        all.Click += (_, _) => ShowPage("Alerts");
+        all.Click += (_, _) => ShowAllAlerts();
         body.Controls.Add(all);
         _recentList.AccessibleName = "Recent alerts. Open a row to see the alert details.";
         _recentList.Columns.Add("Time", 100);
@@ -271,9 +262,7 @@ public sealed partial class DashboardForm
         _recentList.ItemActivate += (_, _) =>
         {
             if (_recentList.SelectedItems.Count == 0 || _recentList.SelectedItems[0].Tag is not Alert alert) return;
-            _alertSearch.Clear();
-            _alertCategoryFilter.SelectedIndex = _alertSeverityFilter.SelectedIndex = 0;
-            ShowPage("Alerts");
+            ShowAllAlerts();
             var item = _alertsList.Items.Cast<ListViewItem>().FirstOrDefault(x => ReferenceEquals(x.Tag, alert));
             if (item is null) return;
             item.Selected = item.Focused = true;
@@ -319,16 +308,80 @@ public sealed partial class DashboardForm
         _monitoring.Text = running ? "●   Monitoring active" : "●   Monitoring stopped";
     }
 
-    private static Panel BuildStatCard(Control parent, string title, string glyph, Color color, out Label value)
+    private void ShowAllAlerts()
     {
-        var card = new SurfacePanel();
+        _alertSearch.Clear();
+        _alertCategoryFilter.SelectedIndex = _alertSeverityFilter.SelectedIndex = 0;
+        ShowPage("Alerts");
+        _alertsList.Focus();
+    }
+
+    private void ShowActivity(bool connections)
+    {
+        using var dialog = new ActivityForm(connections);
+        dialog.ShowDialog(this);
+        _lastConnCountTick = _lastProcessCountTick = -6001;
+        RefreshStatusPage();
+    }
+
+    private static Button BuildStatCard(Control parent, string title, string glyph, Color color, out Label value, Action open)
+    {
+        var card = new OverviewButton
+        {
+            Name = "Overview" + title.Replace(" ", ""), AccessibleName = title,
+            AccessibleDescription = $"Open {title.ToLowerInvariant()} details", BackColor = Theme.Card,
+            TabIndex = parent.Controls.Count, Cursor = Cursors.Hand, UseVisualStyleBackColor = false,
+        };
         var icon = Theme.Icon(glyph, color, 13);
         icon.Location = new Point(12, 15);
         card.Controls.Add(icon);
         AddText(card, title, Theme.CardLabel(), Theme.BodyText, 40, 14);
         value = AddText(card, "—", Theme.CardValue(), Theme.TextMain, 11, 38);
+        value.TextChanged += (sender, _) => card.AccessibleName = $"{title}, {((Label)sender!).Text}";
+        card.Click += (_, _) => open();
+        foreach (Control part in card.Controls)
+        {
+            part.Click += (_, _) => card.PerformClick();
+            part.MouseEnter += (_, _) => card.RefreshHover();
+            part.MouseLeave += (_, _) => card.RefreshHover();
+        }
         parent.Controls.Add(card);
         return card;
+    }
+
+    // Keep Button's native keyboard activation and accessible default action.
+    private sealed class OverviewButton : Button
+    {
+        public OverviewButton()
+        {
+            FlatStyle = FlatStyle.Flat;
+            FlatAppearance.BorderSize = 0;
+            MouseEnter += (_, _) => RefreshHover();
+            MouseLeave += (_, _) => RefreshHover();
+            ResizeRedraw = true;
+        }
+
+        public void RefreshHover()
+        {
+            BackColor = ClientRectangle.Contains(PointToClient(MousePosition)) ? Theme.CardHover : Theme.Card;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Width < 4 || Height < 4) return;
+            var g = e.Graphics;
+            g.Clear(Theme.Bg);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var shape = Theme.Rounded(new Rectangle(1, 1, Width - 3, Height - 3), 10);
+            var active = Focused || BackColor == Theme.CardHover;
+            using var fill = new SolidBrush(BackColor);
+            using var edge = new Pen(active ? Theme.Accent : Theme.Border, Focused ? 2 : 1);
+            g.FillPath(fill, shape);
+            g.DrawPath(edge, shape);
+            int x = Width - 22, y = Height - 26;
+            using var chevron = new Pen(active ? Theme.Accent : Theme.TextDim, 1.7f);
+            g.DrawLines(chevron, new Point[] { new(x - 3, y - 5), new(x + 2, y), new(x - 3, y + 5) });
+        }
     }
 
     private static void FitLastColumn(ListView list, int minimum)

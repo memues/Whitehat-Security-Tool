@@ -22,11 +22,21 @@ internal readonly record struct TcpEndpointRow(
     IPAddress RemoteAddress,
     int RemotePort,
     MibTcpState State,
-    int Pid);
+    int Pid)
+{
+    internal bool IsIPv6 { get; init; }
+}
 
 internal static class TcpTable
 {
     private const uint ErrorInsufficientBuffer = 122;
+
+    internal static List<TcpEndpointRow> QueryIPv4(TcpTableClass tableClass)
+    {
+        var rows = new List<TcpEndpointRow>();
+        QueryFamily(rows, NativeMethods.AF_INET, tableClass);
+        return rows;
+    }
 
     /// <summary>
     /// Every row of the requested table, IPv4 first then IPv6. Returns an
@@ -102,7 +112,7 @@ internal static class TcpTable
             Normalize(new IPAddress(row.RemoteAddr, row.RemoteScopeId)),
             NetworkOrderPort(row.RemotePort),
             (MibTcpState)row.State,
-            (int)row.OwningPid);
+            (int)row.OwningPid) { IsIPv6 = true };
     }
 
     /// <summary>

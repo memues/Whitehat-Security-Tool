@@ -95,6 +95,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         if (_dashboard is null || _dashboard.IsDisposed)
         {
             _dashboard = new DashboardForm(_config, _logger, _dashboardSink, _consoleSink, _configPath, _host);
+            _dashboard.ExitRequested += ExitMonitor;
             _dashboard.FormClosed += (_, _) => _dashboard = null;
         }
         _dashboard.Show();
@@ -118,14 +119,16 @@ public sealed class TrayApplicationContext : ApplicationContext
         menu.Items.Add("Privacy Policy", null, (_, _) => OpenPrivacyPolicy());
         menu.Items.Add("Licenses / Third-party notices", null, (_, _) => OpenLicenseNotices());
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) =>
-        {
-            _host.Stop();
-            _instanceTimer.Stop();
-            _tray.Visible = false;
-            ExitThread();
-        });
+        menu.Items.Add("Exit", null, (_, _) => ExitMonitor());
         return menu;
+    }
+
+    private void ExitMonitor()
+    {
+        _host.Stop();
+        _instanceTimer.Stop();
+        _tray.Visible = false;
+        ExitThread();
     }
 
     private void OpenStartupSettings()

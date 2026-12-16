@@ -1,6 +1,10 @@
 # Whitehat Security Tool privacy policy
 
-**Microsoft Store edition.** The dashboard and tray monitor run with the current user's permissions. Starting in 7.5.1, you can choose **Settings → Security log review → Review activity**. If Windows denies read access, you can request administrator approval for a single read. The separate helper asks for confirmation and exits when you dismiss the review. Versions 7.4.21 through 7.5.0 do not request administrator access.
+**Microsoft Store edition.** The dashboard and tray monitor run with the current user's permissions. Version 7.6 offers two optional administrator actions. A separate copy of the application handles each approved request and exits afterwards. Versions 7.4.21 through 7.5.0 do not request administrator access.
+
+**Connections and Processes.** These views read local Windows process names, paths, IDs, start times, memory use, session and owner information, and TCP addresses, ports and connection states. The lists and search filters stay in memory. If you choose Disconnect, Whitehat passes the selected PID, start time and both endpoints to its own local helper as command-line arguments. Windows or other local auditing software may record command lines. After confirmation, Windows closes that one eligible IPv4 TCP connection. The application may reconnect. No firewall rule is added. End process requires confirmation, uses your existing rights and can discard unsaved work.
+
+**Settings → Security log review → Review activity.** If Windows denies read access, you can request administrator approval for a single read. The separate helper asks for confirmation and exits when you dismiss the review.
 
 The optional review counts up to the 500 newest matching events in the past 24 hours on this PC. It shows totals for remote interactive logons, failed logons and new accounts. Windows filters the records and the review counts event IDs. It does not save, export, transmit or add these totals to alert history. Live monitoring keeps its existing permissions.
 

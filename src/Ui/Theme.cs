@@ -1,10 +1,22 @@
 // SPDX-License-Identifier: MIT
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 
 namespace WhitehatSecurity.Ui;
 
 internal static class Theme
 {
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    internal static void ApplyDarkCaption(Form form)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041)) return;
+        const int UseImmersiveDarkMode = 20;
+        int dark = 1;
+        DwmSetWindowAttribute(form.Handle, UseImmersiveDarkMode, ref dark, sizeof(int));
+    }
+
     public static readonly Color Bg         = Color.FromArgb(13, 19, 29);
     public static readonly Color Sidebar    = Color.FromArgb(17, 25, 37);
     public static readonly Color Card       = Color.FromArgb(23, 33, 48);

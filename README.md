@@ -7,15 +7,28 @@ Whitehat Security Tool is a real-time Windows monitor built with C#, .NET 8 and 
 
 Read the [privacy policy](PRIVACY.md), also available offline from the tray menu. See [Store packaging and validation](docs/store-submission.md) for the differences between editions.
 
-## Dashboard in 7.5
+## Dashboard in 7.6
 
 The screenshots use sample data in the Store build. The interface is in English.
 
 ### Overview
 
-Check whether monitoring is active, review live counters and see the last refresh of eight Windows security checks. Double-click a recent alert or press Enter to open its details.
+Select any of the four counters with the mouse or keyboard. **Total alerts** opens the complete history. **App uptime** shows session details, opens the console or lets you exit Whitehat after confirmation. Double-click a recent alert or press Enter to open its details.
 
 ![Overview with live counters, security checks and recent alerts](docs/screenshots/status.png)
+
+### Connections and processes
+
+**Connections** shows TCP endpoints, states and the owning process. **Processes** shows application paths, process IDs and memory usage. Search either list with Ctrl+F and refresh with F5. Select one row to review available actions. Protected, elevated and unverifiable targets stay read-only.
+
+- **Disconnect** closes one established IPv4 TCP session after Windows administrator approval from the same account and a final confirmation. A transfer can fail and the application can reconnect. IPv6 is view-only.
+- **End process** uses existing permissions and checks the selected application's identity again before ending it. Save your work first.
+
+See [permission details, limitations and cancellation steps](docs/store-elevation.md).
+
+![Review one selected IPv4 connection](docs/screenshots/connections.png)
+
+![Process list with a selected application and the End process action](docs/screenshots/processes.png)
 
 ### Alert history
 

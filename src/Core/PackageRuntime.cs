@@ -18,8 +18,8 @@ public static class PackageRuntime
     private const int AppModelErrorNoPackage = 15700;
     private static readonly Lazy<string?> FamilyName = new(ReadFamilyName);
 
-    // Desktop setup and remediation only. The one-shot Security log reader
-    // has its own restricted entry point and never enables these actions.
+    // Desktop setup and remediation only. The two interactive helpers for
+    // log review and TCP disconnect have separate, restricted entry points.
     internal static bool AllowsAdministratorActions =>
 #if STORE_BUILD
         false;

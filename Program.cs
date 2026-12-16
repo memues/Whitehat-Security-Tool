@@ -72,6 +72,10 @@ internal static class Program
 
     private static int MainCore(string[] args)
     {
+        // This helper accepts only a single, revalidated TCP selection.
+        if (args.Any(a => a.StartsWith(ConnectionReview.Command, StringComparison.OrdinalIgnoreCase)))
+            return ActivityActions.RunDisconnectHelper(args);
+
         // The read-only review must never open a data folder, load user settings,
         // register startup, signal the dashboard or share the monitor's lifetime.
         if (SecurityLogReview.ValidateCommand(args, Installer.IsElevated()) is int review)
